@@ -1,6 +1,14 @@
 # Overview
 
-This is a mobile-first React application built with Firebase authentication and Firestore database. The app features a comprehensive authentication system with Google sign-in, user profile management, and a clean, responsive UI designed primarily for mobile devices. It uses modern web technologies including React, TypeScript, Tailwind CSS, and shadcn/ui components, with a full-stack architecture that includes both client and server components.
+This is a mobile-first React application built with Firebase authentication and Firestore database. The app features a comprehensive authentication system with email/password and Google OAuth sign-in, user profile management, and a clean, responsive UI designed primarily for mobile devices. It uses modern web technologies including React, TypeScript, Tailwind CSS, and shadcn/ui components, with a full-stack architecture that includes both client and server components.
+
+**✅ Authentication Status (Updated Jan 2025):**
+- Email/password authentication: Working
+- Google OAuth with popup: Working  
+- Authentication persistence: Working (browserLocalPersistence)
+- Protected routes: Working
+- User profile in Firestore: Working
+- Mobile-first design: Complete
 
 # User Preferences
 
@@ -17,10 +25,12 @@ Preferred communication style: Simple, everyday language.
 
 ## Authentication System
 - **Provider**: Firebase Authentication with multiple sign-in methods
-- **Sign-in Options**: Email/password authentication and Google OAuth integration
+- **Sign-in Options**: Email/password authentication and Google OAuth integration (popup-based)
 - **Password Management**: Built-in password reset and update functionality
 - **Route Protection**: Protected routes that redirect unauthenticated users to login
-- **Session Management**: Firebase auth state persistence with automatic token refresh
+- **Session Management**: Firebase auth state persistence with browserLocalPersistence
+- **Google OAuth**: Configured with signInWithPopup for reliable authentication flow
+- **Domain Authorization**: Configured for Replit domains (workspace--braun86.replit.dev)
 
 ## Data Storage
 - **Primary Database**: Firestore for user document storage and real-time synchronization
