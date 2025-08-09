@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useAuth } from "../hooks/useAuth";
 import { useUserDoc } from "../hooks/useUserDoc";
 import { updateUserPassword, sendPasswordReset, updateUserDisplayName } from "../services/auth";
+import { saveUserProfile } from "../services/users";
 import { User, Key, Mail } from "lucide-react";
 import FormInput from "../components/FormInput";
 import Button from "../components/Button";
@@ -9,8 +10,10 @@ import { useToast } from "@/hooks/use-toast";
 
 export default function ProfilePage() {
   const { user } = useAuth();
-  const { userDoc, save } = useUserDoc();
+  const { userDoc, loading } = useUserDoc(user?.uid);
   const { toast } = useToast();
+  
+  console.log('[ProfilePage] mounted with uid:', user?.uid);
 
   // Profile form state
   const [name, setName] = useState(userDoc?.name || "");
@@ -34,27 +37,29 @@ export default function ProfilePage() {
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!user?.uid) return;
+    
     setSaving(true);
     setErrors({});
 
     try {
-      // Save to Firestore
-      await save({ name, phone });
+      // Save to Firestore with proper logging
+      await saveUserProfile(user.uid, { name, phone });
 
-      // Update displayName in Auth if name changed
+      // Update displayName in Auth if name changed  
       if (user && name !== user.displayName) {
         await updateUserDisplayName(user, name);
       }
 
       toast({
-        title: "Profile updated",
-        description: "Your profile information has been saved successfully.",
+        title: "Perfil salvo",
+        description: "Informações salvas com sucesso no Firestore.",
       });
     } catch (error: any) {
       console.error("Profile update error:", error);
       toast({
-        title: "Update failed",
-        description: "Failed to update profile. Please try again.",
+        title: "Erro ao salvar",
+        description: "Falha ao salvar perfil. Tente novamente.",
         variant: "destructive",
       });
     } finally {

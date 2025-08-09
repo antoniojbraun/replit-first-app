@@ -6,7 +6,7 @@ import Button from "../components/Button";
 
 export default function HomePage() {
   const { user } = useAuth();
-  const { userDoc } = useUserDoc();
+  const { userDoc } = useUserDoc(user?.uid);
 
   const greeting = user
     ? `Hello, ${userDoc?.name || user.displayName || user.email}`

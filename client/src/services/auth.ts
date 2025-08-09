@@ -9,19 +9,14 @@ import {
   User
 } from "firebase/auth";
 import { auth, googleProvider } from "./firebase";
-import { createOrMergeUser } from "./users";
+import { ensureUserDocOnSignUp } from "./users";
 
 export async function signUp(email: string, password: string) {
   const userCredential = await createUserWithEmailAndPassword(auth, email, password);
   const user = userCredential.user;
   
-  // Create user document in Firestore
-  await createOrMergeUser(user.uid, {
-    uid: user.uid,
-    email: user.email!,
-    name: "",
-    phone: ""
-  });
+  // Create user document in Firestore ONLY on signup
+  await ensureUserDocOnSignUp(user.uid, user.email!);
   
   return user;
 }
@@ -58,13 +53,8 @@ export async function signInWithGoogle() {
     const result = await signInWithPopup(auth, googleProvider);
     const user = result.user;
     
-    // Create or update user document in Firestore
-    await createOrMergeUser(user.uid, {
-      uid: user.uid,
-      email: user.email!,
-      name: user.displayName || "",
-      phone: ""
-    });
+    // Only ensure doc exists on first Google signup - DON'T overwrite existing data
+    await ensureUserDocOnSignUp(user.uid, user.email!);
     
     return user;
   } catch (error: any) {

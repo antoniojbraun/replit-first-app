@@ -9,7 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 
 export default function Header() {
   const { user } = useAuth();
-  const { userDoc } = useUserDoc();
+  const { userDoc } = useUserDoc(user?.uid);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const { toast } = useToast();
 

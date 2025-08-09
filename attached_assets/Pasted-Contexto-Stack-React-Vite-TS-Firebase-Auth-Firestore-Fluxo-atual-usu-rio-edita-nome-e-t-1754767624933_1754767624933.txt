@@ -1,0 +1,191 @@
+Contexto
+
+Stack: React + Vite + TS + Firebase Auth + Firestore.
+
+Fluxo atual: usuário edita nome e telefone na tela de Perfil. Na hora aparece “salvo” e até persiste ao trocar de página, mas depois de sair e entrar de novo, os dados voltam ao padrão (como quando a conta foi criada).
+
+Objetivo
+Garantir que nome e telefone gravados em users/{uid} persistem no Firestore e continuam após logout/login/refresh. Entregar correção com provas em console e passando no teste de aceitação abaixo.
+
+Verificações e correções obrigatórias
+Nunca sobrescrever o doc do usuário no login
+
+Auditar auth.ts e qualquer “post‑login hook”.
+
+É proibido recriar users/{uid} com valores default ao signIn.
+
+Permitido criar o doc apenas no signUp; no login, somente ler.
+
+Caso haja criação em ambos, mudar para:
+
+No signUp: criar doc com defaults.
+
+No signIn: getDoc e não criar/setDoc se já existir.
+
+Salvar com merge e com await
+
+Padronizar função de salvar perfil (ex.: users.ts):
+
+ts
+Copiar
+Editar
+import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { db } from './firebase';
+
+export async function saveUserProfile(uid: string, data: { name?: string; phone?: string }) {
+  const ref = doc(db, 'users', uid);
+
+  // Log antes
+  console.log('[saveUserProfile] writing to', ref.path, 'data=', data);
+
+  await setDoc(ref,
+    {
+      ...data,
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true } // evita sobrescrever outros campos
+  );
+
+  // Leitura de confirmação (forte) — útil em debug
+  const snap = await getDoc(ref);
+  console.log('[saveUserProfile] after write, snapshot=', snap.exists() ? snap.data() : null);
+  return snap.data();
+}
+Obrigatório: usar await no setDoc (ou updateDoc) e tratar erros; não fazer UI “otimista” sem confirmar sucesso.
+
+Criar doc no signUp apenas se ainda não existir
+
+ts
+Copiar
+Editar
+import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+
+export async function ensureUserDocOnSignUp(uid: string, email: string) {
+  const ref = doc(db, 'users', uid);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) {
+    await setDoc(ref, {
+      uid, email,
+      name: '',
+      phone: '',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  }
+}
+Confirme que nenhum código semelhante roda no signIn. Se rodar, ele apaga/resseta as edições.
+
+Ler sempre do mesmo path e não de cache local
+
+O hook useUserDoc deve consumir exatamente users/{uid}:
+
+ts
+Copiar
+Editar
+import { doc, onSnapshot } from 'firebase/firestore';
+import { useEffect, useState } from 'react';
+import { db } from '../services/firebase';
+
+export function useUserDoc(uid?: string) {
+  const [userDoc, setUserDoc] = useState<any>(null);
+  const [loading, setLoading] = useState(!!uid);
+
+  useEffect(() => {
+    if (!uid) { setUserDoc(null); setLoading(false); return; }
+    const ref = doc(db, 'users', uid);
+    console.log('[useUserDoc] subscribe', ref.path);
+    const unsub = onSnapshot(ref, (snap) => {
+      console.log('[useUserDoc] snapshot', snap.exists() ? snap.data() : null);
+      setUserDoc(snap.exists() ? snap.data() : null);
+      setLoading(false);
+    }, (err) => {
+      console.error('[useUserDoc] onSnapshot error', err);
+      setLoading(false);
+    });
+    return () => unsub();
+  }, [uid]);
+
+  return { userDoc, loading };
+}
+Não popular a UI apenas com estado local pós‑submit; após salvar, confiar no snapshot que volta do Firestore.
+
+Regras não devem bloquear update
+
+Regras esperadas:
+
+yaml
+Copiar
+Editar
+match /users/{uid} {
+  allow read, update, delete: if request.auth != null && request.auth.uid == uid;
+  allow create: if request.auth != null && request.auth.uid == uid && request.resource.data.uid == uid;
+}
+Se durante o login você recria doc sem uid coerente, o update pode falhar silenciosamente. Logue erros de setDoc/updateDoc.
+
+Evitar confusão entre Auth profile e Firestore
+
+Se você faz updateProfile(auth.currentUser, { displayName: name }), isso não atualiza Firestore automaticamente.
+
+A UI do Perfil deve exibir email do Auth e name/phone do Firestore; não misture fontes.
+
+Logs obrigatórios
+
+Antes e depois de toda escrita em users/{uid}: logar ref.path, payload e snapshot lido.
+
+Ao montar a tela de Perfil (com usuário autenticado): logar uid usado e ref.path.
+
+Teste de Aceitação (tem que passar)
+Editar & Refresh
+
+Logar, ir em Perfil, alterar nome para “Teste Persistência X” e telefone “+55 47 99999‑0000”.
+
+Receber “salvo com sucesso”.
+
+Dar refresh (F5).
+
+Esperado: os mesmos valores aparecem (vindo do Firestore, confirmados pelo log de onSnapshot).
+
+Logout & Login
+
+Fazer logout.
+
+Fazer login novamente com o mesmo usuário.
+
+Esperado: os valores “Teste Persistência X” e “+55 47 99999‑0000” continuam.
+
+Console
+
+Nos logs:
+
+saveUserProfile mostrando setDoc(..., {merge:true}) e a leitura de confirmação.
+
+useUserDoc mostrando subscribe users/{uid} e o snapshot com os valores atualizados.
+
+Nenhum código recriando/zerando o doc no signIn.
+
+Se algum passo falhar, entregar patch nos arquivos (auth.ts, users.ts, useUserDoc.ts, página de Perfil) corrigindo:
+
+remoção de recriação no login,
+
+inclusão de {merge:true} + await,
+
+ajuste de path users/{uid},
+
+logs e tratamento de erro.
+
+Observações finais
+O sintoma descrito (parece salvar, mas “perde” após relogar) quase sempre é:
+a) recriação/overwrite do doc no signIn;
+b) falta de await + UI otimista;
+c) salvar em path errado;
+d) ler displayName do Auth achando que veio do Firestore.
+Corrija os quatro pontos e valide pelo Teste de Aceitação.
+
+
+
+
+
+
+
+
+Perguntar ao ChatGPT
