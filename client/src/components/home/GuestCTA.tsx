@@ -15,7 +15,7 @@ export default function GuestCTA() {
       transition={{ duration: 0.5, delay: 0.1, ease: "easeOut" }}
       className="rounded-2xl bg-white dark:bg-neutral-800 shadow-lg p-4 md:p-6"
     >
-      <div className="space-y-6">
+      <div className="space-y-8">
         <Link href="/login">
           <button 
             className="w-full rounded-xl py-4 px-6 font-medium bg-indigo-600 hover:bg-indigo-700 text-white transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:focus:ring-offset-neutral-800"
@@ -34,7 +34,7 @@ export default function GuestCTA() {
           </button>
         </Link>
         
-        <p className="text-xs text-center text-neutral-500 dark:text-neutral-400 mt-4">
+        <p className="text-xs text-center text-neutral-500 dark:text-neutral-400">
           {ptBR.helpText}
         </p>
       </div>
