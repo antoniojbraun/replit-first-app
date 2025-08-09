@@ -1,0 +1,208 @@
+Contexto
+
+Stack: React + Vite + TypeScript + Tailwind com darkMode: 'class'.
+
+Já existe ThemeProvider e toggle de tema na página de Perfil.
+
+Problema: em dark, alguns inputs continuam com fundo claro e/ou autofill amarelo.
+
+Objetivo
+Padronizar todos os campos de formulário para que acompanhem o tema (light/dark), com:
+
+Fundos, bordas e textos coerentes
+
+Placeholder legível
+
+Foco com brand azul
+
+Estados: hover, erro, disabled, readonly
+
+Suporte a autofill (Chrome/Safari) sem “amarelão”
+
+Componentes reutilizáveis (<FormInput/>, <FormSelect/>, <FormTextArea/>)
+
+Tarefas (aplicar em PR único)
+1) Habilitar Tailwind Forms (estratégia por classe)
+Instalar e configurar:
+
+bash
+Copiar
+Editar
+npm i -D @tailwindcss/forms
+js
+Copiar
+Editar
+// tailwind.config.js
+module.exports = {
+  darkMode: 'class',
+  content: ['index.html','./src/**/*.{ts,tsx}'],
+  theme: { extend: {} },
+  plugins: [
+    require('@tailwindcss/forms')({ strategy: 'class' }) // ← importante
+  ]
+}
+2) Tokens de cor (CSS vars já usados no projeto)
+Garantir/ajustar em src/styles/index.css (ou global.css):
+
+css
+Copiar
+Editar
+:root{
+  --bg: 255 255 255;
+  --card: 255 255 255;
+  --muted: 245 245 245;
+  --text: 23 23 23;
+  --text-muted: 82 82 82;
+  --border: 229 231 235;
+  --brand: 59 130 246; /* azul */
+}
+.dark{
+  --bg: 15 15 18;
+  --card: 24 24 27;
+  --muted: 31 31 36;
+  --text: 245 246 248;
+  --text-muted: 160 160 170;
+  --border: 46 46 51;
+  --brand: 59 130 246;
+}
+3) Estilo base para todos os controles (com Tailwind + @layer)
+Adicionar ao final do index.css:
+
+css
+Copiar
+Editar
+@layer base {
+  /* aplica esquema de cor pro UA (navegador) respeitar dark nos controles nativos */
+  :root { color-scheme: light; }
+  .dark { color-scheme: dark; }
+
+  /* Inputs, selects, textareas base harmonizados */
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    @apply form-input 
+           w-full rounded-xl
+           bg-[rgb(var(--muted))] text-[rgb(var(--text))]
+           border border-[rgb(var(--border))]
+           placeholder:text-[rgb(var(--text-muted))]
+           focus:outline-none focus:ring-2 focus:ring-[rgb(var(--brand))] focus:border-[rgb(var(--brand))]
+           transition-colors duration-150;
+  }
+
+  /* Hover sutil */
+  input:not([type="checkbox"]):not([type="radio"]):hover,
+  select:hover, textarea:hover {
+    @apply border-[rgb(var(--brand))]/40;
+  }
+
+  /* Disabled / Readonly */
+  input:disabled, select:disabled, textarea:disabled,
+  input[readonly], textarea[readonly] {
+    @apply opacity-70 cursor-not-allowed bg-[rgb(var(--muted))];
+  }
+
+  /* Erro (adicione a classe .is-invalid no wrapper ou no input) */
+  .is-invalid > input,
+  input.is-invalid, select.is-invalid, textarea.is-invalid {
+    @apply border-red-500 focus:ring-red-500 focus:border-red-500;
+  }
+
+  /* Autofill (Chrome/Safari) – remove amarelão e aplica nosso esquema */
+  input:-webkit-autofill,
+  textarea:-webkit-autofill,
+  select:-webkit-autofill {
+    -webkit-text-fill-color: rgb(var(--text));
+    transition: background-color 9999s ease-in-out 0s; /* hack para não piscar */
+    box-shadow: 0 0 0px 1000px rgb(var(--muted)) inset !important;
+  }
+
+  /* Tipo search/number/date/time com resets amigáveis */
+  input[type="search"] { @apply appearance-none; }
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type="number"] { -moz-appearance: textfield; }
+
+  /* File input coerente */
+  input[type="file"] {
+    @apply file:mr-4 file:rounded-lg file:border-0
+           file:bg-[rgb(var(--card))] file:text-[rgb(var(--text))]
+           file:px-3 file:py-2 file:cursor-pointer
+           hover:file:bg-[rgb(var(--muted))];
+  }
+}
+4) Padronizar o componente <FormInput/>
+Atualize src/components/FormInput.tsx para aplicar a classe base sem repetir estilos em cada uso:
+
+tsx
+Copiar
+Editar
+type Props = React.InputHTMLAttributes<HTMLInputElement> & { label?: string; error?: string };
+export default function FormInput({ label, error, className='', ...props }: Props) {
+  return (
+    <label className="block">
+      {label && <span className="mb-1 block text-sm text-[rgb(var(--text))] dark:text-[rgb(var(--text))]">{label}</span>}
+      <input
+        className={[
+          // classe base vem do @layer (form-input strategy)
+          'form-input',
+          // ajustes utilitários adicionais
+          className,
+          error ? 'is-invalid' : ''
+        ].join(' ')}
+        {...props}
+      />
+      {error && <span className="mt-1 block text-xs text-red-500">{error}</span>}
+    </label>
+  );
+}
+Para select e textarea, crie FormSelect e FormTextArea com a mesma abordagem.
+
+5) Revisar inputs especiais
+Password com toggle: ícone precisa herdar currentColor → text-[rgb(var(--text))] e hover text-[rgb(var(--brand))].
+
+Date/Time: manter color-scheme: dark via classe .dark já melhora os popups nativos.
+
+Checkbox/Radio: usar @tailwindcss/forms e aplicar text-[rgb(var(--brand))] focus:ring-[rgb(var(--brand))].
+
+6) Passar nas telas
+Login, Signup, Profile, Help, Home: remover hardcodes bg-white/text-black nos inputs e confiar nos estilos base.
+
+Onde tiver placeholder claro, usar placeholder:text-[rgb(var(--text-muted))].
+
+Testes/Validação (obrigatórios)
+Tema Dark: ao alternar para dark, todos os inputs (incluindo select, textarea, file, search, date) mostram:
+
+bg-[rgb(var(--muted))], text-[rgb(var(--text))], border-[rgb(var(--border))]
+
+foco com ring azul (brand)
+
+Autofill: digitar/usar autofill no Chrome → sem amarelo; texto legível em dark.
+
+Estados:
+
+Erro (.is-invalid) aplica borda/ring vermelhos.
+
+Disabled/Readonly ficam esmaecidos porém legíveis.
+
+Acessibilidade: contraste de placeholder e texto ≥ 4.5:1 em dark.
+
+Consistência: Login, Signup e Perfil apresentam inputs idênticos; nenhum input “fica branco” no dark.
+
+Critérios de Aceite
+✅ Inputs seguem o padrão dark em todas as páginas, sem exceções visuais.
+
+✅ Autofill estilizado coerente no dark (sem “amarelão”).
+
+✅ Um único estilo base governa os controles (menos duplicação).
+
+✅ Foco/erro/disabled padronizados.
+
+✅ UI mobile‑first preservada.
+
+Observações
+Se algum input ainda “escapar”, liste o seletor e ajuste no @layer base.
+
+Caso haja componentes de UI externos, sobrescreva com utilitários baseados em rgb(var(--...)).
+
+Documente no README a adoção do @tailwindcss/forms e os tokens de cor.
+

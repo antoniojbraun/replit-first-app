@@ -168,18 +168,18 @@ export default function ProfilePage() {
           <form onSubmit={handleUpdateProfile} className="space-y-4">
             {/* Email (readonly) */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Email</label>
+              <label className="block text-sm font-medium text-[rgb(var(--text))] mb-2">Email</label>
               <div className="relative">
                 <input
                   type="email"
                   value={user.email || ""}
-                  className="w-full px-4 py-3 pl-12 border border-gray-300 dark:border-neutral-600 rounded-lg bg-gray-50 dark:bg-neutral-700 text-gray-600 dark:text-neutral-300 cursor-not-allowed"
+                  className="form-input px-4 py-3 pl-12"
                   readOnly
                   data-testid="input-profile-email"
                 />
-                <Mail className="w-5 h-5 text-gray-400 dark:text-neutral-500 absolute left-4 top-1/2 transform -translate-y-1/2" />
+                <Mail className="w-5 h-5 text-[rgb(var(--text-muted))] absolute left-4 top-1/2 transform -translate-y-1/2" />
               </div>
-              <p className="text-xs text-gray-500 dark:text-neutral-400 mt-1">O e-mail não pode ser alterado</p>
+              <p className="text-xs text-[rgb(var(--text-muted))] mt-1">O e-mail não pode ser alterado</p>
             </div>
 
             <FormInput

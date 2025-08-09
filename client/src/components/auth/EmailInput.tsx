@@ -18,12 +18,12 @@ const EmailInput = forwardRef<HTMLInputElement, EmailInputProps>(
       <div className="space-y-2">
         <label 
           htmlFor={inputId}
-          className="block text-sm font-medium text-neutral-900 dark:text-neutral-100"
+          className="block text-sm font-medium text-[rgb(var(--text))]"
         >
           {label}
         </label>
         <div className="relative">
-          <Mail className="absolute left-3 top-3 h-5 w-5 text-neutral-400" />
+          <Mail className="absolute left-3 top-3 h-5 w-5 text-[rgb(var(--text-muted))]" />
           <input
             ref={ref}
             id={inputId}
@@ -35,7 +35,7 @@ const EmailInput = forwardRef<HTMLInputElement, EmailInputProps>(
             disabled={disabled}
             aria-invalid={!!error}
             aria-describedby={error ? errorId : undefined}
-            className="w-full rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 pl-10 pr-4 py-3 text-sm text-neutral-900 dark:text-neutral-100 placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-60 disabled:cursor-not-allowed"
+            className={`form-input pl-10 pr-4 py-3 ${error ? 'is-invalid' : ''}`}
             placeholder="seu@email.com"
             data-testid="input-email"
           />

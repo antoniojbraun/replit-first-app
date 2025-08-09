@@ -15,7 +15,7 @@ export default function GoogleButton({ children, loading, disabled, onClick }: G
       onClick={onClick}
       disabled={loading || disabled}
       aria-busy={loading}
-      className="w-full rounded-xl py-3 font-medium border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:focus:ring-offset-neutral-800 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+      className="w-full rounded-xl py-3 font-medium border border-[rgb(var(--border-color))] bg-[rgb(var(--card-bg))] text-[rgb(var(--text))] hover:bg-[rgb(var(--muted-bg))]/50 dark:hover:bg-white/5 focus:outline-none focus:ring-2 focus:ring-[rgb(var(--brand))] focus:ring-offset-2 focus:ring-offset-[rgb(var(--card-bg))] disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
       whileTap={{ scale: 0.98 }}
       data-testid="button-google"
     >

@@ -24,10 +24,10 @@ export default function SubmitButton({
       onClick={onClick}
       disabled={loading || disabled}
       aria-busy={loading}
-      className={`w-full rounded-xl py-3 font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:focus:ring-offset-neutral-800 disabled:opacity-60 disabled:cursor-not-allowed ${
+      className={`w-full rounded-xl py-3 font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-[rgb(var(--brand))] focus:ring-offset-2 focus:ring-offset-[rgb(var(--card-bg))] disabled:opacity-60 disabled:cursor-not-allowed ${
         success
           ? "bg-green-600 hover:bg-green-700 text-white"
-          : "bg-indigo-600 hover:bg-indigo-700 text-white"
+          : "bg-[rgb(var(--brand))] hover:opacity-90 text-white"
       }`}
       whileTap={{ scale: 0.98 }}
       data-testid="button-submit"

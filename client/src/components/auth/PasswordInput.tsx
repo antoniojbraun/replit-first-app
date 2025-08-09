@@ -22,12 +22,12 @@ const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
       <div className="space-y-2">
         <label 
           htmlFor={inputId}
-          className="block text-sm font-medium text-neutral-900 dark:text-neutral-100"
+          className="block text-sm font-medium text-[rgb(var(--text))]"
         >
           {label}
         </label>
         <div className="relative">
-          <Lock className="absolute left-3 top-3 h-5 w-5 text-neutral-400" />
+          <Lock className="absolute left-3 top-3 h-5 w-5 text-[rgb(var(--text-muted))]" />
           <input
             ref={ref}
             id={inputId}
@@ -38,7 +38,7 @@ const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
             disabled={disabled}
             aria-invalid={!!error}
             aria-describedby={error ? errorId : undefined}
-            className="w-full rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 pl-10 pr-12 py-3 text-sm text-neutral-900 dark:text-neutral-100 placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-60 disabled:cursor-not-allowed"
+            className={`form-input pl-10 pr-12 py-3 ${error ? 'is-invalid' : ''}`}
             placeholder={placeholder}
             data-testid="input-password"
           />
@@ -46,7 +46,7 @@ const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
             type="button"
             onClick={() => setShowPassword(!showPassword)}
             disabled={disabled}
-            className="absolute right-3 top-3 h-5 w-5 text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300 focus:outline-none focus:text-indigo-500 disabled:opacity-60 disabled:cursor-not-allowed"
+            className="absolute right-3 top-3 h-5 w-5 text-[rgb(var(--text-muted))] hover:text-[rgb(var(--brand))] transition-colors focus:outline-none focus:text-[rgb(var(--brand))] disabled:opacity-60 disabled:cursor-not-allowed"
             aria-label={showPassword ? hideLabel : showLabel}
             data-testid="button-toggle-password"
           >
