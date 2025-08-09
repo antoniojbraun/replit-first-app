@@ -1,0 +1,192 @@
+Contexto
+
+Stack: React + Vite + TypeScript + Tailwind CSS + Firebase Auth + Firestore.
+
+App é mobile‑first com bottom tabs.
+
+Já existem hooks useAuth() e useUserDoc(uid).
+
+Objetivo
+Recriar a Página Inicial (HomePage.tsx) com uma interface moderna, fluida e em português, mostrando conteúdo dinâmico conforme o status do usuário:
+
+Deslogado: CTA para Entrar ou Criar conta.
+
+Logado: saudação com nome/e‑mail, atalho para Perfil, indicadores úteis (status do perfil, última atualização, etc.).
+
+Requisitos de UI/UX
+Layout base (mobile‑first + dark mode)
+
+Container: min-h-screen flex flex-col bg-neutral-50 dark:bg-neutral-900
+
+Conteúdo com px-4 e pb-20 (para não colidir com as bottom tabs).
+
+Tipografia clara, espaçamento generoso, cartões arredondados (rounded‑2xl) com sombras suaves.
+
+Header/Hero
+
+Saudações (dinâmicas):
+
+Logado → “Olá, {displayName || primeiro_nome_do_email} 👋”
+
+Deslogado → “Bem-vindo 👋”
+
+Subtítulo curto em pt‑BR:
+
+Logado → “Que bom te ver por aqui.”
+
+Deslogado → “Entre para acessar sua conta e recursos.”
+
+Avatar: círculo com as iniciais do nome (ou do e‑mail) — fallback de cor.
+
+Dark mode: usar dark: nas cores de fundo e texto.
+
+Estado deslogado
+
+Card com CTA:
+
+Botão “Entrar” (primário) → /login
+
+Link “Criar conta” (secundário) → /signup
+
+Texto auxiliar curto: “Você pode usar e‑mail/senha ou Google.”
+
+Estado logado
+
+Cards informativos:
+
+Status do Perfil: se faltar name ou phone no users/{uid}, mostrar “Perfil incompleto” (chip/label em amarelo). Caso esteja completo, mostrar “Perfil completo” (verde).
+
+Seu e‑mail (somente leitura).
+
+Última atualização do perfil (formatar updatedAt).
+
+Ações rápidas (grid 2 colunas em mobile, 3 em telas maiores):
+
+Ver Perfil → /profile
+
+Editar Perfil → /profile
+
+Ajuda → /help
+
+Sair (se for exposto na Home)
+
+Card de novidades/placeholder: “Nada por aqui ainda — em breve teremos mais recursos.”
+
+Skeletons & Loading
+
+Enquanto useAuth.loading ou useUserDoc.loading:
+
+Exibir skeletons (blocos animados animate-pulse) nos lugares dos cards e do header.
+
+Nada de “piscadas” — só renderizar conteúdo após loading=false.
+
+Acessibilidade
+
+Hierarquia de headings (h1, h2) adequada.
+
+Foco visível nos botões/links.
+
+Labels e aria-live="polite" para mensagens de status (ex.: perfil incompleto/completo).
+
+Animações sutis
+
+Animação de entrada do hero e dos cards (fade + slide leve).
+
+Pode ser Framer Motion ou transições CSS simples — escolha a mais leve, sem bloquear a interação.
+
+Implementação (detalhes técnicos)
+Criar/atualizar src/pages/HomePage.tsx (TypeScript, sem any desnecessário).
+
+Utilizar hooks existentes:
+
+const { user, loading: authLoading } = useAuth()
+
+const { userDoc, loading: docLoading } = useUserDoc(user?.uid)
+
+Derivar:
+
+const isLoggedIn = !!user
+
+const profileComplete = Boolean(userDoc?.name && userDoc?.phone)
+
+const displayName = user?.displayName || userDoc?.name || user?.email?.split('@')[0] || 'Visitante'
+
+Estrutura sugerida do componente:
+
+Header/Hero com avatar + títulos.
+
+Section (cards) dependendo de isLoggedIn.
+
+Callouts (status do perfil).
+
+Quick Actions em grid.
+
+Styles Tailwind (exemplos)
+
+Card padrão: rounded-2xl bg-white dark:bg-neutral-800 shadow-lg p-4 md:p-6
+
+Título: text-xl md:text-2xl font-semibold text-neutral-900 dark:text-neutral-100
+
+Subtítulo: text-sm text-neutral-600 dark:text-neutral-300
+
+Chip status (completo): inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300
+
+Chip status (incompleto): ... bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300
+
+Botão primário: w-full rounded-xl py-3 font-medium bg-indigo-600 hover:bg-indigo-700 text-white
+
+Botão secundário: w-full rounded-xl py-3 font-medium border border-neutral-300 dark:border-neutral-700
+
+Skeleton: animate-pulse rounded-xl bg-neutral-200 dark:bg-neutral-700 h-5
+
+Mapeamento de datas
+
+Formatar updatedAt (se vier como Timestamp do Firestore) com toDate() e toLocaleString('pt-BR').
+
+Texto 100% pt‑BR (centralizar strings)
+
+ts
+Copiar
+Editar
+const ptBR = {
+  helloLogged: 'Olá',
+  helloGuest: 'Bem-vindo',
+  subtitleLogged: 'Que bom te ver por aqui.',
+  subtitleGuest: 'Entre para acessar sua conta e recursos.',
+  signIn: 'Entrar',
+  signUp: 'Criar conta',
+  viewProfile: 'Ver Perfil',
+  editProfile: 'Editar Perfil',
+  help: 'Ajuda',
+  signOut: 'Sair',
+  email: 'E-mail',
+  profileStatus: 'Status do Perfil',
+  profileComplete: 'Perfil completo',
+  profileIncomplete: 'Perfil incompleto',
+  lastUpdated: 'Última atualização',
+  emptyStateTitle: 'Nada por aqui ainda',
+  emptyStateDesc: 'Em breve teremos mais recursos.',
+};
+Critérios de Aceite (obrigatórios)
+Responsivo + dark mode: layout bonito em mobile e desktop, com dark: funcionando.
+
+Duas experiências:
+
+Deslogado → título, subtítulo, botão Entrar e Criar conta.
+
+Logado → saudação com nome/e‑mail, status do perfil, e-mail e ações rápidas.
+
+Dados do Firestore: quando logado, a Home reflete users/{uid} (nome/telefone) e mostra Last updated correto.
+
+Skeletons: exibidos durante authLoading || docLoading, sem “piscadas”.
+
+Acessibilidade: headings corretos, foco visível, anúncios de status com aria-live.
+
+Código: TypeScript, componentes pequenos (Hero, StatusCard, QuickActions, EmptyState, Skeletons), sem any gratuito, strings pt‑BR centralizadas.
+
+Observações
+Não duplicar lógica de perfil que já existe na /profile; a Home só consome os dados para exibição e atalhos.
+
+Não acessar Firestore se não houver uid.
+
+Não bloquear renderização das bottom tabs.
