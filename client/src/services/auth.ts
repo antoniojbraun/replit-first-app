@@ -50,7 +50,16 @@ export async function updateUserPassword(newPassword: string) {
 
 export async function signInWithGoogle() {
   const provider = new GoogleAuthProvider();
-  await signInWithRedirect(auth, provider);
+  // Add scopes for better user info
+  provider.addScope('profile');
+  provider.addScope('email');
+  
+  try {
+    await signInWithRedirect(auth, provider);
+  } catch (error) {
+    console.error("Google sign-in error:", error);
+    throw error;
+  }
 }
 
 export async function handleGoogleRedirect() {
