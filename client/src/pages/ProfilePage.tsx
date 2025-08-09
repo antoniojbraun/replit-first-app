@@ -172,13 +172,13 @@ export default function ProfilePage() {
               {displayName.charAt(0)}
             </span>
           </div>
-          <h1 className="text-2xl font-semibold text-gray-900">Profile</h1>
-          <p className="text-gray-600">Manage your account information</p>
+          <h1 className="text-2xl font-semibold text-gray-900">{t.profileTitle}</h1>
+          <p className="text-gray-600">Gerencie suas informações da conta</p>
         </div>
 
         {/* Profile Information */}
         <div className="bg-white rounded-xl border border-gray-200 p-6">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">{t.profileTitle}</h2>
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">Informações pessoais</h2>
           
           <form onSubmit={handleUpdateProfile} className="space-y-4">
             {/* Email (readonly) */}
@@ -194,11 +194,11 @@ export default function ProfilePage() {
                 />
                 <Mail className="w-5 h-5 text-gray-400 absolute left-4 top-1/2 transform -translate-y-1/2" />
               </div>
-              <p className="text-xs text-gray-500 mt-1">Email cannot be changed</p>
+              <p className="text-xs text-gray-500 mt-1">O e-mail não pode ser alterado</p>
             </div>
 
             <FormInput
-              label={t.profileName}
+              label="Nome completo"
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -207,7 +207,7 @@ export default function ProfilePage() {
             />
 
             <FormInput
-              label={t.profilePhone}
+              label="Telefone"
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
@@ -221,33 +221,33 @@ export default function ProfilePage() {
               className="w-full"
               data-testid="button-save-profile"
             >
-              {saving ? t.profileSaving : t.profileSave}
+              {saving ? "Salvando..." : "Salvar alterações"}
             </Button>
           </form>
         </div>
 
         {/* Security Settings */}
         <div className="bg-white rounded-xl border border-gray-200 p-6">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Security</h2>
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">Segurança</h2>
           
           <form onSubmit={handleChangePassword} className="space-y-4">
             <FormInput
-              label="New Password"
+              label="Nova senha"
               type="password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="Enter new password"
+              placeholder="Digite a nova senha"
               minLength={6}
               error={errors.newPassword}
               data-testid="input-new-password"
             />
 
             <FormInput
-              label="Confirm New Password"
+              label="Confirmar nova senha"
               type="password"
               value={confirmNewPassword}
               onChange={(e) => setConfirmNewPassword(e.target.value)}
-              placeholder="Confirm new password"
+              placeholder="Confirme a nova senha"
               minLength={6}
               error={errors.confirmNewPassword}
               data-testid="input-confirm-new-password"
@@ -259,14 +259,14 @@ export default function ProfilePage() {
               className="w-full bg-orange-500 hover:bg-orange-600"
               data-testid="button-update-password"
             >
-              {updatingPassword ? "Updating..." : "Update Password"}
+              {updatingPassword ? "Atualizando..." : "Atualizar senha"}
             </Button>
           </form>
         </div>
 
         {/* Account Actions */}
         <div className="bg-white rounded-xl border border-gray-200 p-6">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Account Actions</h2>
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">Ações da conta</h2>
           
           <button
             onClick={handlePasswordReset}
@@ -275,7 +275,7 @@ export default function ProfilePage() {
           >
             <div className="flex items-center space-x-3">
               <Key className="w-5 h-5 text-gray-600" />
-              <span className="text-gray-700">Send Password Reset Email</span>
+              <span className="text-gray-700">Enviar e-mail de redefinição de senha</span>
             </div>
             <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path>
@@ -306,13 +306,13 @@ export default function ProfilePage() {
         {/* Account Stats */}
         <div className="bg-gray-100 rounded-xl p-4">
           <div className="flex items-center justify-between text-sm">
-            <span className="text-gray-600">Member since</span>
+            <span className="text-gray-600">Membro desde</span>
             <span className="text-gray-900 font-medium" data-testid="text-member-since">
               {formatDate(userDoc?.createdAt)}
             </span>
           </div>
           <div className="flex items-center justify-between text-sm mt-2">
-            <span className="text-gray-600">Last updated</span>
+            <span className="text-gray-600">Última atualização</span>
             <span className="text-gray-900 font-medium" data-testid="text-last-updated">
               {formatDate(userDoc?.updatedAt)}
             </span>
