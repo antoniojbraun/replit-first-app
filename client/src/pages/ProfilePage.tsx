@@ -172,7 +172,6 @@ export default function ProfilePage() {
               value={user.email || ""}
               readOnly
               placeholder="seu@email.com"
-              iconLeft={<Mail className="h-5 w-5" />}
               data-testid="input-profile-email"
             />
             <p className="text-xs text-[rgb(var(--text-muted))] -mt-1">O e-mail não pode ser alterado</p>
