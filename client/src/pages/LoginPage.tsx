@@ -55,9 +55,17 @@ export default function LoginPage() {
       // Redirect will be handled by the auth state change
     } catch (error: any) {
       console.error("Google sign in error:", error);
+      let errorMessage = "Failed to sign in with Google. Please try again.";
+      
+      if (error.code === "auth/unauthorized-domain") {
+        errorMessage = "Domain not authorized. Please add 'workspace--braun86.replit.dev' to Firebase Console → Authentication → Settings → Authorized domains";
+      } else if (error.code === "auth/popup-blocked") {
+        errorMessage = "Popup was blocked by browser. Please allow popups and try again.";
+      }
+      
       toast({
         title: "Google sign in failed",
-        description: "Failed to sign in with Google. Please try again.",
+        description: errorMessage,
         variant: "destructive",
       });
     }
