@@ -1,0 +1,265 @@
+Contexto
+
+Stack: React + Vite + TypeScript + Tailwind.
+
+Recurso novo: ThemeProvider + toggle na página de Perfil, com:
+
+Estado theme ('light' | 'dark')
+
+Persistência em localStorage
+
+Aplicação da classe dark no document.documentElement
+
+Espelhamento no Firestore: grava { theme } em users/{uid} (merge), com debounce simples.
+
+Firebase Web SDK já inicializado (auth, db) em src/services/firebase.
+
+O que fazer
+Criar/ajustar testes unitários (Vitest + React Testing Library)
+
+Cobrir ThemeProvider e a seção Aparência na ProfilePage.
+
+Mockar:
+
+localStorage
+
+document.documentElement.classList
+
+Firebase: auth.currentUser, doc, getDoc, setDoc (Firestore)
+
+Usar fake timers (Vitest) para validar debounce de persistência.
+
+Adicionar scripts de teste no package.json (ESM)
+
+json
+Copiar
+Editar
+{
+  "scripts": {
+    "test": "vitest",
+    "test:run": "vitest run --coverage",
+    "test:ui": "vitest --ui"
+  }
+}
+Criar arquivo de setup de testes
+
+src/test/setup.ts (registrar RTL, mocks globais de localStorage e matchMedia se usado).
+
+Configurar vitest.config.ts para apontar setupFiles: ['src/test/setup.ts'].
+
+Atualizar documentação
+
+README.md: seção “Tema (Dark/Light)” com:
+
+Como funciona
+
+Onde fica o toggle
+
+Como persistência acontece (localStorage + Firestore)
+
+Como rodar os testes
+
+Critérios de aceite
+
+docs/arquitetura.md (se existir): adicionar diagrama curto do fluxo de tema.
+
+Casos de teste (implementar todos)
+A. ThemeProvider
+Carrega tema do localStorage
+
+Dado localStorage.theme = 'dark', ao montar, theme deve ser 'dark'.
+
+Classe dark aplicada no document.documentElement.
+
+Fallback para 'light' quando não há valor
+
+Sem localStorage.theme, inicializa 'light' e não aplica classe dark.
+
+Toggle troca tema e classe
+
+Ao chamar toggleTheme(), alterna 'light' ↔ dark' e atualiza classe dark no <html>.
+
+Salva no localStorage
+
+Depois do toggle, localStorage.setItem('theme', 'dark' | 'light') é chamado corretamente.
+
+Lê preferências do Firestore quando logado
+
+Mock auth.currentUser = { uid: 'u1' }.
+
+getDoc(doc(db, 'users', 'u1')) retorna { theme: 'dark' } → provider deve setar 'dark' (prioridade servidor no primeiro load).
+
+Grava preferências no Firestore com debounce
+
+Após alterar o tema, aguarde o debounce (use vi.useFakeTimers() + vi.advanceTimersByTime(200)).
+
+Verifique setDoc(doc(db,'users','u1'), { theme: '...' }, { merge:true }).
+
+Não grava no Firestore se usuário não logado
+
+auth.currentUser = null → nenhuma chamada a setDoc.
+
+Robustez: ignora valores inválidos do servidor
+
+Se getDoc retorna { theme: 'system' } → manter estado atual (não quebrar).
+
+B. Componente de Toggle na ProfilePage
+Renderiza rótulos pt‑BR e acessibilidade
+
+Deve exibir “Aparência”, “Modo escuro”, role="switch", aria-checked coerente.
+
+Clique no switch chama toggle e reflete UI
+
+Simular clique → aria-checked alterna; verificar aplicação da classe dark.
+
+Persistência end‑to‑end (unit/integration)
+
+Com usuário logado: clique → localStorage atualizado, timers avançados → setDoc chamado com merge.
+
+Mantém layout mobile-first e não quebra Profile
+
+Smoke test: montar ProfilePage com Provider e garantir que o restante do formulário continua renderizando.
+
+Exemplos de testes (ESM + Vitest)
+src/test/setup.ts
+
+ts
+Copiar
+Editar
+import '@testing-library/jest-dom';
+
+Object.defineProperty(window, 'localStorage', {
+  value: (() => {
+    let store: Record<string, string> = {};
+    return {
+      getItem: (k: string) => store[k] ?? null,
+      setItem: (k: string, v: string) => { store[k] = String(v); },
+      removeItem: (k: string) => { delete store[k]; },
+      clear: () => { store = {}; }
+    };
+  })(),
+  writable: true
+});
+
+// Mock da classList do <html>
+Object.defineProperty(document, 'documentElement', {
+  value: {
+    classList: {
+      classes: new Set<string>(),
+      add(c: string) { this.classes.add(c); },
+      remove(c: string) { this.classes.delete(c); },
+      contains(c: string) { return this.classes.has(c); }
+    }
+  }
+});
+Mock do Firebase (coloque no topo dos testes que precisarem)
+
+ts
+Copiar
+Editar
+import { vi } from 'vitest';
+
+vi.mock('../services/firebase', () => {
+  const setDoc = vi.fn();
+  const getDoc = vi.fn();
+  return {
+    auth: { currentUser: null },
+    db: {} as any,
+    // Firestore helpers que os serviços usam:
+    __mocks: { setDoc, getDoc },
+  };
+});
+
+// Em testes específicos, sobrescreva implementações:
+import * as fb from '../services/firebase';
+(fb.auth as any).currentUser = { uid: 'u1', email: 'x@y.com' };
+(fb.__mocks.getDoc as any).mockResolvedValue({ exists: () => true, data: () => ({ theme: 'dark' }) });
+Teste exemplo do ThemeProvider (resumo)
+
+ts
+Copiar
+Editar
+import { render, screen } from '@testing-library/react';
+import { vi } from 'vitest';
+import { ThemeProvider, useTheme } from '../theme/ThemeProvider';
+
+function Consumer() {
+  const { theme, toggleTheme } = useTheme();
+  return (
+    <button onClick={toggleTheme} aria-label="toggle">{theme}</button>
+  );
+}
+
+describe('ThemeProvider', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    // resetar classes
+    (document.documentElement.classList as any).classes = new Set();
+    vi.useFakeTimers();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('carrega do localStorage e aplica classe', () => {
+    window.localStorage.setItem('theme', 'dark');
+    render(<ThemeProvider><Consumer /></ThemeProvider>);
+    expect(screen.getByRole('button')).toHaveTextContent('dark');
+    expect((document.documentElement.classList as any).contains('dark')).toBe(true);
+  });
+
+  it('toggle alterna tema, salva no localStorage e grava no Firestore (logado)', async () => {
+    const { __mocks, auth } = await import('../services/firebase');
+    (auth as any).currentUser = { uid: 'u1' };
+    render(<ThemeProvider><Consumer /></ThemeProvider>);
+    screen.getByRole('button', { name: /toggle/i }).click(); // light -> dark OU dark -> light
+    vi.advanceTimersByTime(220);
+    expect(window.localStorage.getItem('theme')).toMatch(/light|dark/);
+    expect(__mocks.setDoc).toHaveBeenCalledWith(
+      expect.anything(), // doc ref
+      { theme: expect.stringMatching(/light|dark/) },
+      { merge: true }
+    );
+  });
+});
+Observação: ajuste os imports/mocks conforme a implementação real (se setDoc/getDoc são importados direto do firebase/firestore, use vi.mock('firebase/firestore', ...) e espelhe as funções necessárias).
+
+Cobertura e qualidade
+Meta de cobertura: global ≥ 80%; ThemeProvider ≥ 95% linhas/branches.
+
+Use --coverage e anexe o relatório no job de CI (se houver).
+
+Checar a11y básico no toggle (role="switch", aria-checked).
+
+Atualizar Documentação
+README.md:
+
+Seção “Tema (Dark/Light)” explicando:
+
+Onde fica o toggle (Perfil → Aparência).
+
+Como persistência funciona (localStorage imediato + Firestore assíncrono).
+
+Como rodar os testes:
+
+bash
+Copiar
+Editar
+npm i
+npm run test:run
+Critérios de aceite (toggle alterna tema, recarregar mantém preferência, logado espelha no Firestore).
+
+docs/arquitetura.md:
+
+Fluxo: UI (toggle) → ThemeProvider → localStorage → class="dark" → (debounce) Firestore users/{uid}.theme.
+
+Critérios de Aceite (obrigatórios)
+✅ Testes cobrindo todos os cenários listados (A1–A8, B9–B12).
+
+✅ Mocks de Firebase funcionando; testes independentes do backend real.
+
+✅ Debounce validado com fake timers.
+
+✅ Documentação atualizada (README + docs/arquitetura).
+
+✅ npm run test:run gera cobertura ≥ metas.
+
+Se algum teste falhar ou faltar mock, aplique os patches necessários no ThemeProvider, na ProfilePage ou nos utilitários de Firebase até tudo passar.

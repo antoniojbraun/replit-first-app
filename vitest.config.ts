@@ -7,7 +7,7 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'jsdom',
-    setupFiles: ['./tests/setup/test-setup.ts'],
+    setupFiles: ['./client/src/test/setup.ts'],
     coverage: {
       reporter: ['text', 'json-summary', 'html', 'lcov'],
       exclude: [
@@ -32,6 +32,12 @@ export default defineConfig({
           branches: 90,
           functions: 90,
           lines: 90
+        },
+        'client/src/theme/ThemeProvider.tsx': {
+          statements: 95,
+          branches: 95,
+          functions: 95,
+          lines: 95
         }
       }
     }

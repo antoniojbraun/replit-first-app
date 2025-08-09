@@ -2,24 +2,28 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { ThemeProvider, useTheme } from '../../../client/src/theme/ThemeProvider';
 
-// Mock Firebase
-vi.mock('../../../client/src/services/firebase', () => ({
-  auth: { currentUser: null },
-  db: {}
-}));
-
+// Mock Firebase functions primeiro para evitar hoisting issues
 vi.mock('firebase/firestore', () => ({
   doc: vi.fn(),
   getDoc: vi.fn(),
   setDoc: vi.fn()
 }));
 
+// Mock Firebase services
+vi.mock('../../../client/src/services/firebase', () => ({
+  auth: { currentUser: null },
+  db: {}
+}));
+
 // Mock useAuth hook
 vi.mock('../../../client/src/hooks/useAuth', () => ({
   useAuth: vi.fn(() => ({ user: null }))
 }));
+
+import { ThemeProvider, useTheme } from '../../../client/src/theme/ThemeProvider';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { useAuth } from '../../../client/src/hooks/useAuth';
 
 // Test component that uses the theme
 const TestComponent = () => {
@@ -45,28 +49,25 @@ describe('ThemeProvider', () => {
   beforeEach(() => {
     // Clear localStorage and reset DOM
     localStorage.clear();
-    document.documentElement.className = '';
+    (document.documentElement.classList as any).classes = new Set();
     vi.clearAllMocks();
+    vi.useFakeTimers();
+    
+    // Reset mocks
+    vi.mocked(setDoc).mockClear();
+    vi.mocked(getDoc).mockClear();
+    vi.mocked(doc).mockClear();
+    vi.mocked(useAuth).mockReturnValue({ user: null } as any);
   });
 
   afterEach(() => {
     localStorage.clear();
-    document.documentElement.className = '';
+    (document.documentElement.classList as any).classes = new Set();
+    vi.useRealTimers();
   });
 
-  describe('TC-THEME-001: Inicialização do tema', () => {
-    it('deve inicializar com tema light por padrão', () => {
-      render(
-        <ThemeProvider>
-          <TestComponent />
-        </ThemeProvider>
-      );
-
-      expect(screen.getByTestId('current-theme')).toHaveTextContent('light');
-      expect(document.documentElement.classList.contains('dark')).toBe(false);
-    });
-
-    it('deve carregar tema do localStorage se disponível', () => {
+  describe('A1-A3: Inicialização e localStorage', () => {
+    it('A1: Carrega tema do localStorage - dark', () => {
       localStorage.setItem('theme', 'dark');
 
       render(
@@ -76,11 +77,23 @@ describe('ThemeProvider', () => {
       );
 
       expect(screen.getByTestId('current-theme')).toHaveTextContent('dark');
-      expect(document.documentElement.classList.contains('dark')).toBe(true);
+      expect((document.documentElement.classList as any).contains('dark')).toBe(true);
     });
 
-    it('deve ignorar valores inválidos do localStorage', () => {
-      localStorage.setItem('theme', 'invalid-theme');
+    it('A2: Fallback para light quando não há valor no localStorage', () => {
+      // localStorage vazio
+      render(
+        <ThemeProvider>
+          <TestComponent />
+        </ThemeProvider>
+      );
+
+      expect(screen.getByTestId('current-theme')).toHaveTextContent('light');
+      expect((document.documentElement.classList as any).contains('dark')).toBe(false);
+    });
+
+    it('A7: Robustez - ignora valores inválidos do localStorage', () => {
+      localStorage.setItem('theme', 'system');
 
       render(
         <ThemeProvider>
@@ -89,11 +102,12 @@ describe('ThemeProvider', () => {
       );
 
       expect(screen.getByTestId('current-theme')).toHaveTextContent('light');
+      expect((document.documentElement.classList as any).contains('dark')).toBe(false);
     });
   });
 
-  describe('TC-THEME-002: Alternância de tema', () => {
-    it('deve alternar de light para dark', () => {
+  describe('A3: Toggle troca tema e classe', () => {
+    it('deve alternar de light para dark e aplicar classe', () => {
       render(
         <ThemeProvider>
           <TestComponent />
@@ -101,14 +115,15 @@ describe('ThemeProvider', () => {
       );
 
       expect(screen.getByTestId('current-theme')).toHaveTextContent('light');
+      expect((document.documentElement.classList as any).contains('dark')).toBe(false);
 
       fireEvent.click(screen.getByTestId('toggle-theme'));
 
       expect(screen.getByTestId('current-theme')).toHaveTextContent('dark');
-      expect(document.documentElement.classList.contains('dark')).toBe(true);
+      expect((document.documentElement.classList as any).contains('dark')).toBe(true);
     });
 
-    it('deve alternar de dark para light', () => {
+    it('deve alternar de dark para light e remover classe', () => {
       localStorage.setItem('theme', 'dark');
 
       render(
@@ -118,11 +133,12 @@ describe('ThemeProvider', () => {
       );
 
       expect(screen.getByTestId('current-theme')).toHaveTextContent('dark');
+      expect((document.documentElement.classList as any).contains('dark')).toBe(true);
 
       fireEvent.click(screen.getByTestId('toggle-theme'));
 
       expect(screen.getByTestId('current-theme')).toHaveTextContent('light');
-      expect(document.documentElement.classList.contains('dark')).toBe(false);
+      expect((document.documentElement.classList as any).contains('dark')).toBe(false);
     });
   });
 
@@ -156,8 +172,24 @@ describe('ThemeProvider', () => {
     });
   });
 
-  describe('TC-THEME-004: Persistência localStorage', () => {
-    it('deve salvar tema no localStorage quando alterar', () => {
+  describe('A4: Salva no localStorage', () => {
+    it('deve salvar tema no localStorage após toggle', () => {
+      render(
+        <ThemeProvider>
+          <TestComponent />
+        </ThemeProvider>
+      );
+
+      // Inicia light
+      expect(localStorage.getItem('theme')).toBe('light');
+
+      fireEvent.click(screen.getByTestId('toggle-theme'));
+
+      // Após toggle deve salvar dark
+      expect(localStorage.getItem('theme')).toBe('dark');
+    });
+
+    it('deve salvar tema explicitamente definido', () => {
       render(
         <ThemeProvider>
           <TestComponent />
@@ -165,21 +197,9 @@ describe('ThemeProvider', () => {
       );
 
       fireEvent.click(screen.getByTestId('set-dark'));
-
       expect(localStorage.getItem('theme')).toBe('dark');
-    });
-
-    it('deve salvar tema light no localStorage', () => {
-      localStorage.setItem('theme', 'dark');
-
-      render(
-        <ThemeProvider>
-          <TestComponent />
-        </ThemeProvider>
-      );
 
       fireEvent.click(screen.getByTestId('set-light'));
-
       expect(localStorage.getItem('theme')).toBe('light');
     });
   });
@@ -229,16 +249,87 @@ describe('ThemeProvider', () => {
     });
   });
 
-  describe('TC-THEME-007: Firestore Integration (Mock)', () => {
-    it('deve tentar salvar no Firestore quando usuário autenticado', async () => {
-      const mockSetDoc = vi.fn();
-      const { setDoc } = await import('firebase/firestore');
-      vi.mocked(setDoc).mockImplementation(mockSetDoc);
+  describe('A5: Lê preferências do Firestore quando logado', () => {
+    it('deve carregar tema dark do Firestore quando usuário logado', async () => {
+      // Mock usuário autenticado
+      vi.mocked(useAuth).mockReturnValue({ user: { uid: 'u1', email: 'test@test.com' } } as any);
+      
+      // Mock getDoc retornando tema dark
+      vi.mocked(getDoc).mockResolvedValue({
+        exists: () => true,
+        data: () => ({ theme: 'dark' })
+      });
 
-      const { useAuth } = await import('../../../client/src/hooks/useAuth');
-      vi.mocked(useAuth).mockReturnValue({ 
-        user: { uid: 'test-uid', email: 'test@test.com' } 
-      } as any);
+      render(
+        <ThemeProvider>
+          <TestComponent />
+        </ThemeProvider>
+      );
+
+      // Aguardar carregamento assíncrono com timeout menor
+      await waitFor(() => {
+        expect(screen.getByTestId('current-theme')).toHaveTextContent('dark');
+      }, { timeout: 1000 });
+      
+      expect((document.documentElement.classList as any).contains('dark')).toBe(true);
+    }, 10000);
+
+    it('A8: deve ignorar valores inválidos do servidor', async () => {
+      vi.mocked(useAuth).mockReturnValue({ user: { uid: 'u1', email: 'test@test.com' } } as any);
+      
+      // Valor inválido do servidor
+      vi.mocked(getDoc).mockResolvedValue({
+        exists: () => true,
+        data: () => ({ theme: 'system' })
+      });
+
+      localStorage.setItem('theme', 'light');
+
+      render(
+        <ThemeProvider>
+          <TestComponent />
+        </ThemeProvider>
+      );
+
+      // Deve manter o tema atual (light) mesmo com valor inválido do servidor
+      await waitFor(() => {
+        expect(screen.getByTestId('current-theme')).toHaveTextContent('light');
+      }, { timeout: 1000 });
+    }, 10000);
+  });
+
+  describe('A6: Grava preferências no Firestore com debounce', () => {
+    it('deve gravar no Firestore após debounce quando usuário logado', async () => {
+      vi.mocked(useAuth).mockReturnValue({ user: { uid: 'u1', email: 'test@test.com' } } as any);
+
+      render(
+        <ThemeProvider>
+          <TestComponent />
+        </ThemeProvider>
+      );
+
+      // Alterar tema
+      fireEvent.click(screen.getByTestId('set-dark'));
+
+      // Antes do debounce - não deve ter chamado ainda
+      expect(vi.mocked(setDoc)).not.toHaveBeenCalled();
+
+      // Avançar timers para depois do debounce (300ms)
+      vi.advanceTimersByTime(350);
+
+      // Aguardar chamada assíncrona com timeout menor
+      await waitFor(() => {
+        expect(vi.mocked(setDoc)).toHaveBeenCalledWith(
+          expect.anything(), // doc ref
+          { theme: 'dark' },
+          { merge: true }
+        );
+      }, { timeout: 1000 });
+    }, 10000);
+
+    it('A7: não deve gravar no Firestore se usuário não logado', async () => {
+      // Usuário não logado
+      vi.mocked(useAuth).mockReturnValue({ user: null });
 
       render(
         <ThemeProvider>
@@ -247,11 +338,14 @@ describe('ThemeProvider', () => {
       );
 
       fireEvent.click(screen.getByTestId('set-dark'));
+      
+      // Avançar timers
+      vi.advanceTimersByTime(350);
 
-      // Wait for debounce (300ms)
-      await waitFor(() => {
-        expect(mockSetDoc).toHaveBeenCalled();
-      }, { timeout: 500 });
-    });
+      // Aguardar um pouco para garantir que não há chamadas
+      await vi.advanceTimersByTimeAsync(100);
+
+      expect(vi.mocked(setDoc)).not.toHaveBeenCalled();
+    }, 10000);
   });
 });
