@@ -50,9 +50,13 @@ export async function updateUserPassword(newPassword: string) {
 
 export async function signInWithGoogle() {
   const provider = new GoogleAuthProvider();
-  // Add scopes for better user info
   provider.addScope('profile');
   provider.addScope('email');
+  
+  // Force account selection
+  provider.setCustomParameters({
+    prompt: 'select_account'
+  });
   
   try {
     await signInWithRedirect(auth, provider);
@@ -64,10 +68,8 @@ export async function signInWithGoogle() {
 
 export async function handleGoogleRedirect() {
   try {
-    console.log("Checking for Google redirect result...");
     const result = await getRedirectResult(auth);
     if (result) {
-      console.log("Google redirect result found:", result.user.email);
       const user = result.user;
       
       // Create or update user document in Firestore
@@ -78,14 +80,11 @@ export async function handleGoogleRedirect() {
         phone: ""
       });
       
-      console.log("User document created/updated successfully");
       return user;
-    } else {
-      console.log("No redirect result found");
     }
   } catch (error) {
     console.error("Error handling Google redirect:", error);
-    throw error;
+    // Don't throw the error, just log it to avoid blocking the app
   }
   return null;
 }
