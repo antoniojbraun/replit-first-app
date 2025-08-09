@@ -15,6 +15,8 @@ This is a mobile-first React application built with Firebase authentication and 
 - Text consistency verification: Automated script implemented
 - Comprehensive test plan: Implemented (Jan 2025)
 - Password reset flow: Optimized and tested (Jan 2025)
+- Dark mode system: Complete with refined Header and global elements (Jan 2025)
+- Form standardization: Complete with Tailwind Forms and unified styling (Jan 2025)
 
 # User Preferences
 
@@ -52,11 +54,13 @@ Non-technical users: All interfaces must be accessible and use everyday Portugue
 ## UI/UX Design Patterns
 - **Mobile-First Approach**: Fixed bottom navigation tabs mimicking native mobile app behavior
 - **Component Architecture**: Reusable components with consistent styling and behavior patterns
-- **Form Handling**: Controlled components with validation and error handling
+- **Form Handling**: Controlled components with validation and error handling using standardized FormInput, FormSelect, FormTextArea
 - **Loading States**: Proper loading indicators and skeleton screens for better user experience
 - **Responsive Design**: Fluid layout that adapts from mobile to desktop while maintaining bottom tab navigation
 - **Internationalization**: Complete i18n system with Brazilian Portuguese as the primary language
 - **Text Consistency**: Automated verification system to ensure zero English text in production
+- **Dark Mode**: Refined theme system with optimized CSS tokens, Header with gradient backdrop, logo contrast preservation
+- **Form Standardization**: Unified styling system using @tailwindcss/forms with consistent autofill support and cross-browser compatibility
 
 ## Server Architecture
 - **Runtime**: Node.js with Express.js framework
@@ -77,6 +81,7 @@ Non-technical users: All interfaces must be accessible and use everyday Portugue
 - **Radix UI**: Unstyled, accessible UI primitives for complex components
 - **Lucide React**: Icon library for consistent iconography throughout the app
 - **Tailwind CSS**: Utility-first CSS framework for styling and responsive design
+- **@tailwindcss/forms**: Form styling plugin with strategy-based approach for consistent input styling across themes
 
 ## Development Tools
 - **Vite**: Build tool and development server with HMR support
