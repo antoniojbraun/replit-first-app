@@ -2,12 +2,14 @@
 
 This is a mobile-first React application built with Firebase authentication and Firestore database. The app features a comprehensive authentication system with email/password and Google OAuth sign-in, user profile management, and a clean, responsive UI designed primarily for mobile devices. It uses modern web technologies including React, TypeScript, Tailwind CSS, and shadcn/ui components, with a full-stack architecture that includes both client and server components.
 
-**✅ Authentication Status (Updated Jan 2025):**
+**✅ System Status (Updated Jan 2025):**
 - Email/password authentication: Working
 - Google OAuth with popup: Working  
 - Authentication persistence: Working (browserLocalPersistence)
 - Protected routes: Working
 - User profile in Firestore: Working
+- Profile data persistence: Working (fixed Jan 2025)
+- Real-time data synchronization: Working
 - Mobile-first design: Complete
 
 # User Preferences
@@ -31,11 +33,14 @@ Preferred communication style: Simple, everyday language.
 - **Session Management**: Firebase auth state persistence with browserLocalPersistence
 - **Google OAuth**: Configured with signInWithPopup for reliable authentication flow
 - **Domain Authorization**: Configured for Replit domains (workspace--braun86.replit.dev)
+- **User Document Creation**: Proper separation - documents created only on signup, not on subsequent logins
 
 ## Data Storage
 - **Primary Database**: Firestore for user document storage and real-time synchronization
 - **Schema Design**: User documents stored in `users/{uid}` collection with fields for profile information
-- **Data Synchronization**: Real-time listeners for automatic UI updates when user data changes
+- **Data Synchronization**: Real-time listeners (onSnapshot) for automatic UI updates when user data changes
+- **Data Persistence**: Proper document merging with setDoc({merge: true}) prevents data overwriting
+- **Firestore Rules**: Configured for authenticated user access with proper create/read/update/delete permissions
 - **Backup Storage**: In-memory storage interface for server-side operations (currently using MemStorage)
 
 ## UI/UX Design Patterns
