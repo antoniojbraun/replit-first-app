@@ -35,13 +35,15 @@ export default function Header() {
   const email = user?.email || "";
 
   return (
-    <header className="bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between">
-      <div className="flex items-center space-x-3">
-        <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-          <Lock className="w-5 h-5 text-white" />
+    <header className="bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between ">
+      <Link href="/">
+        <div className="flex items-center space-x-3 cursor-pointer">
+          <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+            <Lock className="w-5 h-5 text-white" />
+          </div>
+          <h1 className="text-lg font-semibold text-gray-900">SecureApp</h1>
         </div>
-        <h1 className="text-lg font-semibold text-gray-900">SecureApp</h1>
-      </div>
+      </Link>
       
       {user && (
         <div className="relative">
