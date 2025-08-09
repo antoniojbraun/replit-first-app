@@ -57,7 +57,7 @@ export default function SignupPage() {
       let errorMessage = "Failed to create account. Please try again.";
       
       if (error.code === "auth/email-already-in-use") {
-        errorMessage = "An account with this email already exists.";
+        errorMessage = "This email already has an account. Try signing in instead or use a different email.";
       } else if (error.code === "auth/weak-password") {
         errorMessage = "Password is too weak. Please use a stronger password.";
       } else if (error.code === "auth/invalid-email") {
