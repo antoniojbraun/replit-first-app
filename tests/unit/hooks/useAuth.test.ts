@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import { useAuth } from '../../../client/src/hooks/useAuth';
 
 // Mock Firebase
@@ -12,13 +12,16 @@ vi.mock('../../../client/src/services/firebase', () => ({
 }));
 
 describe('useAuth Hook', () => {
-  beforeEach(() => {
+  let mockOnAuthStateChanged: any;
+
+  beforeEach(async () => {
     vi.clearAllMocks();
+    const authModule = await import('firebase/auth');
+    mockOnAuthStateChanged = authModule.onAuthStateChanged;
   });
 
   it('deve inicializar com loading=true', () => {
-    const { onAuthStateChanged } = require('firebase/auth');
-    onAuthStateChanged.mockImplementation((auth, callback) => {
+    vi.mocked(mockOnAuthStateChanged).mockImplementation((auth, callback) => {
       // Simula Firebase ainda carregando
       return () => {}; // unsubscribe function
     });
@@ -31,37 +34,36 @@ describe('useAuth Hook', () => {
 
   it('deve atualizar user quando autenticado', async () => {
     const mockUser = { uid: 'test-uid', email: 'test@example.com' };
-    const { onAuthStateChanged } = require('firebase/auth');
     
-    onAuthStateChanged.mockImplementation((auth, callback) => {
+    vi.mocked(mockOnAuthStateChanged).mockImplementation((auth, callback) => {
       // Simula usuário logado
       setTimeout(() => callback(mockUser), 0);
       return () => {};
     });
 
-    const { result, waitForNextUpdate } = renderHook(() => useAuth());
+    const { result } = renderHook(() => useAuth());
 
     // Aguardar atualização
-    await waitForNextUpdate();
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
 
-    expect(result.current.loading).toBe(false);
     expect(result.current.user).toEqual(mockUser);
   });
 
   it('deve atualizar para null quando deslogado', async () => {
-    const { onAuthStateChanged } = require('firebase/auth');
-    
-    onAuthStateChanged.mockImplementation((auth, callback) => {
+    vi.mocked(mockOnAuthStateChanged).mockImplementation((auth, callback) => {
       // Simula usuário deslogado
       setTimeout(() => callback(null), 0);
       return () => {};
     });
 
-    const { result, waitForNextUpdate } = renderHook(() => useAuth());
+    const { result } = renderHook(() => useAuth());
 
-    await waitForNextUpdate();
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
 
-    expect(result.current.loading).toBe(false);
     expect(result.current.user).toBeNull();
   });
 });

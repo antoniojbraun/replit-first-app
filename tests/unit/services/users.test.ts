@@ -2,17 +2,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { getUserDoc, ensureUserDocOnSignUp, saveUserProfile } from '../../../client/src/services/users';
 
 // Mock Firestore functions
-const mockDoc = vi.fn();
-const mockGetDoc = vi.fn();
-const mockSetDoc = vi.fn();
-const mockServerTimestamp = vi.fn(() => ({ seconds: Date.now() / 1000 }));
-
 vi.mock('firebase/firestore', () => ({
-  doc: mockDoc,
-  getDoc: mockGetDoc,
-  setDoc: mockSetDoc,
+  doc: vi.fn(),
+  getDoc: vi.fn(),
+  setDoc: vi.fn(),
   updateDoc: vi.fn(),
-  serverTimestamp: mockServerTimestamp
+  serverTimestamp: vi.fn(() => ({ seconds: Date.now() / 1000 }))
 }));
 
 vi.mock('../../../client/src/services/firebase', () => ({
@@ -20,10 +15,22 @@ vi.mock('../../../client/src/services/firebase', () => ({
 }));
 
 describe('Users Service', () => {
-  beforeEach(() => {
+  let mockDoc: any;
+  let mockGetDoc: any;
+  let mockSetDoc: any;
+  let mockServerTimestamp: any;
+
+  beforeEach(async () => {
     vi.clearAllMocks();
     console.log = vi.fn();
     console.error = vi.fn();
+    
+    // Get mocked functions
+    const firestore = await import('firebase/firestore');
+    mockDoc = firestore.doc;
+    mockGetDoc = firestore.getDoc;
+    mockSetDoc = firestore.setDoc;
+    mockServerTimestamp = firestore.serverTimestamp;
   });
 
   describe('ensureUserDocOnSignUp', () => {
