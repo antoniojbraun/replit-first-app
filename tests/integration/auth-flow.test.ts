@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import React from 'react';
 import SignupPage from '../../client/src/pages/SignupPage';
 
 // Mock do Firebase
@@ -40,14 +41,12 @@ describe('Auth Flow Integration', () => {
 
   const renderWithProviders = (component: React.ReactElement) => {
     return render(
-      <QueryClientProvider client={queryClient}>
-        {component}
-      </QueryClientProvider>
+      React.createElement(QueryClientProvider, { client: queryClient }, component)
     );
   };
 
   it('TC-AUTH-001: deve mostrar formulário de cadastro', () => {
-    renderWithProviders(<SignupPage />);
+    renderWithProviders(React.createElement(SignupPage));
 
     expect(screen.getByText('Criar conta')).toBeInTheDocument();
     expect(screen.getByLabelText('E-mail')).toBeInTheDocument();
@@ -57,7 +56,7 @@ describe('Auth Flow Integration', () => {
   });
 
   it('deve validar campos obrigatórios', async () => {
-    renderWithProviders(<SignupPage />);
+    renderWithProviders(React.createElement(SignupPage));
 
     const submitButton = screen.getByRole('button', { name: 'Criar conta' });
     fireEvent.click(submitButton);
@@ -68,7 +67,7 @@ describe('Auth Flow Integration', () => {
   });
 
   it('deve validar formato de email', async () => {
-    renderWithProviders(<SignupPage />);
+    renderWithProviders(React.createElement(SignupPage));
 
     const emailInput = screen.getByLabelText('E-mail');
     fireEvent.change(emailInput, { target: { value: 'email-invalido' } });

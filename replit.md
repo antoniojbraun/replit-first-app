@@ -106,3 +106,5 @@ Non-technical users: All interfaces must be accessible and use everyday Portugue
 - **Test Coverage**: Configured thresholds (≥80% global, ≥90% services)
 - **CI/CD Pipeline**: GitHub Actions with automated test execution
 - **Test Fixtures**: Standardized test data and error message validation
+- **Test Cases**: 25+ detailed test cases covering P1/P2 priorities
+- **Automation Scripts**: Quick test execution and full suite automation

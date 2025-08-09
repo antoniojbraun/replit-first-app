@@ -6,7 +6,7 @@ test.describe('Signup Flow', () => {
     await page.addInitScript(() => {
       // Mock para conectar aos emulators
       if (typeof window !== 'undefined') {
-        window.FIREBASE_EMULATOR_SETTINGS = {
+        (window as any).FIREBASE_EMULATOR_SETTINGS = {
           auth: { host: 'localhost', port: 9099 },
           firestore: { host: 'localhost', port: 8080 }
         };
@@ -96,7 +96,7 @@ test.describe('Signup Flow', () => {
   });
 
   // Helper function
-  async function createTestUser(page: any, email: string, password: string) {
+  async function createTestUser(page: import('@playwright/test').Page, email: string, password: string) {
     await page.goto('/signup');
     await page.getByTestId('input-email').fill(email);
     await page.getByTestId('input-password').fill(password);

@@ -1,8 +1,9 @@
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
+import { ReactElement } from 'react';
 
 // Mock Firebase
-vi.mock('@/services/firebase', () => ({
+vi.mock('../../client/src/services/firebase', () => ({
   auth: {
     currentUser: null,
   },
@@ -10,8 +11,29 @@ vi.mock('@/services/firebase', () => ({
   googleProvider: {}
 }));
 
+// Mock Firebase Auth functions
+vi.mock('firebase/auth', () => ({
+  createUserWithEmailAndPassword: vi.fn(),
+  signInWithEmailAndPassword: vi.fn(),
+  signOut: vi.fn(),
+  sendPasswordResetEmail: vi.fn(),
+  updatePassword: vi.fn(),
+  signInWithPopup: vi.fn(),
+  updateProfile: vi.fn(),
+  onAuthStateChanged: vi.fn()
+}));
+
+// Mock Firestore functions
+vi.mock('firebase/firestore', () => ({
+  doc: vi.fn(),
+  getDoc: vi.fn(),
+  setDoc: vi.fn(),
+  updateDoc: vi.fn(),
+  serverTimestamp: vi.fn(() => ({ seconds: Date.now() / 1000 }))
+}));
+
 // Mock Toast
-vi.mock('@/hooks/use-toast', () => ({
+vi.mock('../../client/src/hooks/use-toast', () => ({
   useToast: () => ({
     toast: vi.fn()
   })
@@ -21,13 +43,21 @@ vi.mock('@/hooks/use-toast', () => ({
 vi.mock('wouter', () => ({
   useLocation: () => ['/', vi.fn()],
   useRoute: () => [false, {}],
-  Link: ({ children, href }: any) => <a href={href}>{children}</a>,
+  Link: ({ children, href, ...props }: any) => 
+    React.createElement('a', { href, ...props }, children),
   Switch: ({ children }: any) => children,
   Route: ({ children }: any) => children
 }));
 
+// Mock i18n
+vi.mock('../../client/src/i18n', () => ({
+  t: new Proxy({}, {
+    get: (target, prop) => prop.toString()
+  })
+}));
+
 // Setup global test environment
-global.ResizeObserver = vi.fn().mockImplementation(() => ({
+(global as any).ResizeObserver = vi.fn().mockImplementation(() => ({
   observe: vi.fn(),
   unobserve: vi.fn(),
   disconnect: vi.fn()
@@ -35,7 +65,7 @@ global.ResizeObserver = vi.fn().mockImplementation(() => ({
 
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
-  value: vi.fn().mockImplementation(query => ({
+  value: vi.fn().mockImplementation((query: string) => ({
     matches: false,
     media: query,
     onchange: null,
@@ -46,3 +76,7 @@ Object.defineProperty(window, 'matchMedia', {
     dispatchEvent: vi.fn(),
   })),
 });
+
+// Add React to global scope for JSX
+import React from 'react';
+(global as any).React = React;

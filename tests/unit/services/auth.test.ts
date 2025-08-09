@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { signUp, signIn, signOutUser } from '@/services/auth';
-import { ensureUserDocOnSignUp } from '@/services/users';
+import { signUp, signIn, signOutUser } from '../../../client/src/services/auth';
+import { ensureUserDocOnSignUp } from '../../../client/src/services/users';
 
 // Mock Firebase functions
 vi.mock('firebase/auth', () => ({
@@ -13,11 +13,11 @@ vi.mock('firebase/auth', () => ({
   updateProfile: vi.fn()
 }));
 
-vi.mock('@/services/users', () => ({
+vi.mock('../../../client/src/services/users', () => ({
   ensureUserDocOnSignUp: vi.fn()
 }));
 
-vi.mock('@/services/firebase', () => ({
+vi.mock('../../../client/src/services/firebase', () => ({
   auth: { currentUser: null },
   googleProvider: {}
 }));
