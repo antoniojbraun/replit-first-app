@@ -1,0 +1,112 @@
+Contexto
+
+Stack: React + Vite + TypeScript + Firebase Auth + Firestore + Tailwind.
+
+Página de Perfil atualmente contém campos para alterar senha e também um elemento/botão para redefinição de senha.
+
+Página de Login já possui link/CTA para “Esqueci minha senha” (reset por e-mail).
+
+Firebase está configurado para envio de e-mail de redefinição de senha.
+
+Objetivos
+1) Remover redundância na página de Perfil
+Remover completamente o elemento/CTA de redefinição de senha por e-mail na página de Perfil, pois essa função já existe na página de Login.
+
+Manter apenas o form de alteração de senha (logado → nova senha direto via updatePassword).
+
+Garantir que o layout e spacing do Perfil continuem corretos após a remoção.
+
+2) Auditar e testar fluxo de “Esqueci minha senha” na página de Login
+Confirmar que:
+
+O botão/link de “Esqueci minha senha” está chamando corretamente a função de envio (sendPasswordResetEmail(auth, email)).
+
+O campo de e-mail é validado antes de tentar enviar (não permitir vazio ou formato inválido).
+
+Erros do Firebase são tratados e exibidos em pt-BR (ex.: auth/user-not-found → “E-mail não encontrado.”).
+
+O feedback de sucesso é claro (toast ou mensagem “Enviamos um e-mail com instruções para redefinir sua senha”).
+
+UI/UX segue padrão do resto do app (mobile-first, dark mode, acessibilidade).
+
+3) Verificar configuração de envio de e-mail no Firebase
+Conferir se no Firebase Console → Authentication → Templates de e-mail o template de redefinição de senha:
+
+Está traduzido para português.
+
+Possui branding básico (logo do app, cores, nome do app).
+
+Link de redefinição funciona e leva para o domínio correto (Authorized domain do app).
+
+Caso esteja padrão em inglês, sugerir atualização.
+
+4) Implementar teste para o fluxo de reset de senha
+Criar teste de integração ou e2e simulando:
+
+Acessar /login.
+
+Digitar um e-mail válido de conta existente.
+
+Clicar em “Esqueci minha senha”.
+
+Verificar que sendPasswordResetEmail foi chamado com o e-mail correto.
+
+Checar que mensagem de sucesso aparece.
+
+Criar também teste para e-mail inexistente:
+
+Verificar que o erro mapeado para pt-BR aparece corretamente.
+
+Exemplo com Vitest + React Testing Library:
+
+ts
+Copiar
+Editar
+import { render, screen, fireEvent } from '@testing-library/react';
+import { vi } from 'vitest';
+import LoginPage from '../pages/LoginPage';
+import { sendPasswordResetEmail } from 'firebase/auth';
+
+vi.mock('firebase/auth', async () => {
+  const actual = await vi.importActual<any>('firebase/auth');
+  return {
+    ...actual,
+    sendPasswordResetEmail: vi.fn(),
+  };
+});
+
+describe('Recuperação de senha na página de Login', () => {
+  it('envia o e-mail corretamente quando clicado em "Esqueci minha senha"', async () => {
+    (sendPasswordResetEmail as any).mockResolvedValueOnce({});
+    render(<LoginPage />);
+    const emailInput = screen.getByLabelText(/E-mail/i);
+    fireEvent.change(emailInput, { target: { value: 'teste@example.com' } });
+    fireEvent.click(screen.getByText(/Esqueci minha senha/i));
+    expect(sendPasswordResetEmail).toHaveBeenCalledWith(expect.anything(), 'teste@example.com');
+    expect(await screen.findByText(/Enviamos um e-mail/i)).toBeInTheDocument();
+  });
+
+  it('mostra erro amigável se o usuário não existe', async () => {
+    (sendPasswordResetEmail as any).mockRejectedValueOnce({ code: 'auth/user-not-found' });
+    render(<LoginPage />);
+    const emailInput = screen.getByLabelText(/E-mail/i);
+    fireEvent.change(emailInput, { target: { value: 'naoexiste@example.com' } });
+    fireEvent.click(screen.getByText(/Esqueci minha senha/i));
+    expect(await screen.findByText(/E-mail não encontrado/i)).toBeInTheDocument();
+  });
+});
+Critérios de Aceite
+✅ Página de Perfil: sem botão/link de reset por e-mail; mantém form de alteração de senha.
+
+✅ Página de Login: botão “Esqueci minha senha” funciona, valida entrada, mostra mensagens em pt-BR.
+
+✅ Template de e-mail no Firebase: traduzido e configurado.
+
+✅ Testes:
+
+Passam para envio de e-mail existente (mostra sucesso).
+
+Passam para e-mail inexistente (mostra erro amigável).
+
+✅ Código limpo, seguindo padrão de organização e sem duplicar funções de reset de senha.
+

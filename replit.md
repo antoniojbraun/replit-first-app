@@ -14,6 +14,7 @@ This is a mobile-first React application built with Firebase authentication and 
 - Portuguese i18n system: Complete (100% standardized)
 - Text consistency verification: Automated script implemented
 - Comprehensive test plan: Implemented (Jan 2025)
+- Password reset flow: Optimized and tested (Jan 2025)
 
 # User Preferences
 

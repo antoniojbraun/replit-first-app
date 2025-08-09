@@ -1,9 +1,9 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../hooks/useAuth";
 import { useUserDoc } from "../hooks/useUserDoc";
-import { updateUserPassword, sendPasswordReset, updateUserDisplayName } from "../services/auth";
+import { updateUserPassword, updateUserDisplayName } from "../services/auth";
 import { saveUserProfile } from "../services/users";
-import { User, Key, Mail, AlertTriangle } from "lucide-react";
+import { User, Mail, AlertTriangle } from "lucide-react";
 import FormInput from "../components/FormInput";
 import Button from "../components/Button";
 import DeleteAccountModal from "../components/DeleteAccountModal";
@@ -113,24 +113,7 @@ export default function ProfilePage() {
     }
   };
 
-  const handlePasswordReset = async () => {
-    if (!user?.email) return;
 
-    try {
-      await sendPasswordReset(user.email);
-      toast({
-        title: t.loginPasswordReset,
-        description: t.loginPasswordResetDesc,
-      });
-    } catch (error: any) {
-      console.error("Password reset error:", error);
-      toast({
-        title: "Erro ao enviar e-mail",
-        description: "Tente novamente mais tarde.",
-        variant: "destructive",
-      });
-    }
-  };
 
   const formatDate = (timestamp: any) => {
     if (!timestamp) return "N/A";
@@ -264,24 +247,7 @@ export default function ProfilePage() {
           </form>
         </div>
 
-        {/* Account Actions */}
-        <div className="bg-white rounded-xl border border-gray-200 p-6">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Ações da conta</h2>
-          
-          <button
-            onClick={handlePasswordReset}
-            className="w-full flex items-center justify-between p-3 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
-            data-testid="button-password-reset"
-          >
-            <div className="flex items-center space-x-3">
-              <Key className="w-5 h-5 text-gray-600" />
-              <span className="text-gray-700">Enviar e-mail de redefinição de senha</span>
-            </div>
-            <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path>
-            </svg>
-          </button>
-        </div>
+
 
         {/* Danger Zone */}
         <div className="bg-red-50 border border-red-200 rounded-xl p-6">
