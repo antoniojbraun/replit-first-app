@@ -13,7 +13,7 @@ export default function BottomTabs() {
   const [location] = useLocation();
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 h-16 flex items-center justify-around safe-area-pb-4 z-50">
+    <nav className="fixed bottom-0 left-0 right-0 bg-[rgb(var(--card-bg))] border-t border-[rgb(var(--border-color))] h-16 flex items-center justify-around safe-area-pb-4 z-50">
       {tabs.map(({ path, label, icon: Icon }) => {
         const isActive = location === path;
         
@@ -22,7 +22,9 @@ export default function BottomTabs() {
             <div
               className={cn(
                 "flex flex-col items-center space-y-1 py-2 px-3 rounded-lg tab-transition",
-                isActive ? "text-primary" : "text-gray-400"
+                isActive 
+                  ? "text-[rgb(var(--brand))]" 
+                  : "text-[rgb(var(--text-muted))] hover:text-[rgb(var(--text))]"
               )}
               data-testid={`tab-${label.toLowerCase()}`}
             >

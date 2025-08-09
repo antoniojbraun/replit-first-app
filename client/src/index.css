@@ -25,6 +25,16 @@
   --ring: hsl(217 91% 60%);
   --font-sans: 'Inter', ui-sans-serif, system-ui;
   --radius: 0.75rem;
+
+  /* Tokens refinados para tema */
+  --bg: 255 255 255;           /* #fff */
+  --card-bg: 255 255 255;
+  --muted-bg: 245 245 245;     /* #f5f5f5 */
+  --text: 23 23 23;            /* #171717 */
+  --text-muted: 82 82 82;      /* #525252 */
+  --border-color: 229 231 235; /* #e5e7eb */
+  --brand: 37 99 235;          /* azul (indigo-600) */
+  --shadow-color: 0 0 0 / 0.1;
 }
 
 .dark {
@@ -47,6 +57,16 @@
   --border: hsl(216 34% 17%);
   --input: hsl(216 34% 17%);
   --ring: hsl(217 91% 60%);
+
+  /* Tokens refinados para dark mode */
+  --bg: 15 15 18;              /* quase preto */
+  --card-bg: 24 24 27;         /* slate-900-ish */
+  --muted-bg: 31 31 36;
+  --text: 245 246 248;         /* quase branco */
+  --text-muted: 160 160 170;
+  --border-color: 46 46 51;
+  --brand: 59 130 246;         /* azul ajustado p/ dark */
+  --shadow-color: 0 0 0 / 0.4;
 }
 
 @layer base {

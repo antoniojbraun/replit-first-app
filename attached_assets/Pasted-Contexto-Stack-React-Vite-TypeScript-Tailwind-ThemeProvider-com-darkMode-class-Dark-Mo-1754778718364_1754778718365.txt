@@ -1,0 +1,190 @@
+Contexto
+
+Stack: React + Vite + TypeScript + Tailwind, ThemeProvider com darkMode: 'class'.
+
+Dark Mode já alterna a classe no <html>, mas o Header permanece claro e há inconsistências visuais.
+
+A logo é azul (brand), então o Header em dark precisa preservar legibilidade e identidade.
+
+Objetivo
+Refinar o tema escuro com foco no Header e elementos globais (ícones, bordas, sombras, inputs, bottom tabs), garantindo consistência, contraste AA/AAA, e harmonia com a logo azul.
+
+O que fazer (passo a passo)
+1) Tokens de cor por tema (CSS vars + Tailwind)
+Definir variáveis CSS de tema para superfícies/contorno/texto e usá‑las via classes Tailwind utilitárias.
+
+Em src/styles/index.css (ou global.css):
+
+css
+Copiar
+Editar
+:root {
+  --bg: 255 255 255;           /* #fff */
+  --card: 255 255 255;
+  --muted: 245 245 245;        /* #f5f5f5 */
+  --text: 23 23 23;            /* #171717 */
+  --text-muted: 82 82 82;      /* #525252 */
+  --border: 229 231 235;       /* #e5e7eb */
+  --brand: 37 99 235;          /* azul (tailwind indigo-600 aproximado ao seu azul) */
+}
+
+.dark {
+  --bg: 15 15 18;              /* quase preto */
+  --card: 24 24 27;            /* slate-900-ish */
+  --muted: 31 31 36;
+  --text: 245 246 248;         /* quase branco */
+  --text-muted: 160 160 170;
+  --border: 46 46 51;
+  --brand: 59 130 246;         /* azul ajustado p/ dark */
+}
+
+/* helpers tailwind via rgb(var(--token)) */
+:root, .dark {
+  --shadow-color: 0 0 0 / 0.4;
+}
+Usar nas classes Tailwind com bg-[rgb(var(--bg))], text-[rgb(var(--text))], border-[rgb(var(--border))], etc., onde for componente global.
+
+2) Header em dark: fundo, contraste e logo azul
+Converter o Header para usar superfície escura + gradiente suave que valorize azul da logo:
+
+Base: bg-[rgb(var(--card))] dark:bg-[rgb(var(--card))]
+
+Borda inferior: border-b border-[rgb(var(--border))]
+
+Opcional (recomendado): gradiente sutil em dark para destacar a logo azul:
+
+dark:bg-gradient-to-b dark:from-[#0b1020] dark:to-[rgb(var(--card))]
+
+Texto/links/ícones do header:
+
+text-[rgb(var(--text))] dark:text-[rgb(var(--text))]
+
+Hover states com o brand azul: hover:text-[rgb(var(--brand))]
+
+Logo azul:
+
+Se for SVG e permitir fill="currentColor": aplicar text-[rgb(var(--brand))] em dark; em light manter o azul padrão.
+
+Se for PNG/JPG (não adaptável): colocar a logo dentro de um “chip”/container com leve blend:
+
+rounded-lg px-2 py-1 dark:bg-white/5 backdrop-blur-sm
+
+Garante que a logo azul não “afunda” no fundo escuro.
+
+Alternativa mais robusta: duas versões de logo (light/dark) e troca condicionada pelo tema (preferível se tiver texto na marca).
+
+3) Ícones (stroke/fill) e estados
+Atualizar ícones para herdar currentColor:
+
+className="h-5 w-5 text-neutral-700 dark:text-neutral-200".
+
+Em hover: hover:text-[rgb(var(--brand))] transition-colors.
+
+Ícones monocromáticos (png): usar utilitário dark:invert dark:opacity-90 somente se for necessário (cuidado para não distorcer o azul da logo da marca).
+
+4) Elementos globais
+Cards/Seções: bg-[rgb(var(--card))] text-[rgb(var(--text))] border border-[rgb(var(--border))] shadow-[0_8px_24px_var(--shadow-color)]
+
+Inputs:
+
+bg-white dark:bg-[rgb(var(--muted))]
+
+text-[rgb(var(--text))] placeholder:text-[rgb(var(--text-muted))]
+
+border-[rgb(var(--border))] focus:ring-[rgb(var(--brand))]
+
+Bottom Tabs:
+
+Barra: bg-[rgb(var(--card))] border-t border-[rgb(var(--border))]
+
+Item ativo: text-[rgb(var(--brand))]
+
+Inativos: text-[rgb(var(--text-muted))] hover:text-[rgb(var(--text))]
+
+Botões:
+
+Primário: bg-[rgb(var(--brand))] text-white hover:opacity-90
+
+Secundário: border-[rgb(var(--border))] text-[rgb(var(--text))] dark:hover:bg-white/5
+
+5) Header component (patch sugerido)
+Aplique algo nessa linha (ajuste nomes):
+
+tsx
+Copiar
+Editar
+// components/Header.tsx
+export function Header() {
+  return (
+    <header className="
+      sticky top-0 z-40
+      bg-[rgb(var(--card))] dark:bg-[rgb(var(--card))]
+      dark:bg-gradient-to-b dark:from-[#0b1020] dark:to-[rgb(var(--card))]
+      border-b border-[rgb(var(--border))]
+      backdrop-blur supports-[backdrop-filter]:bg-white/80 dark:supports-[backdrop-filter]:bg-black/20
+    ">
+      <div className="mx-auto max-w-3xl px-4 h-14 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          {/* Logo */}
+          <span className="inline-flex items-center rounded-md px-2 py-1 dark:bg-white/5">
+            {/* Se for SVG com currentColor: */}
+            {/* <Logo className="h-6 w-6 text-[rgb(var(--brand))]" /> */}
+            {/* Se for imagem bitmap: */}
+            <img
+              src="/logo-azul.png"
+              alt="Logo"
+              className="h-6 w-auto"
+            />
+          </span>
+          <span className="text-sm font-medium text-[rgb(var(--text))]">Seu App</span>
+        </div>
+
+        <nav className="flex items-center gap-4">
+          <a className="text-sm text-[rgb(var(--text))] hover:text-[rgb(var(--brand))]">Ajuda</a>
+          {/* Botão de toggle de tema (já existente) pode ficar aqui também */}
+        </nav>
+      </div>
+    </header>
+  );
+}
+6) Remover fontes conflitantes de cor
+Verificar se não há utilitários fixos tipo bg-white/text-black no Header que ignorem o tema. Substituir por tokens (bg-[rgb(var(--card))], etc.) ou equivalentes dark:.
+
+Checar se não existe CSS global sobrescrevendo o Header em modo escuro.
+
+7) Acessibilidade e contraste
+Garantir contraste ≥ 4.5:1 para textos normais em dark:
+
+Texto principal: text-[rgb(var(--text))] sobre bg-[rgb(var(--card))].
+
+Links/itens ativos: text-[rgb(var(--brand))] com hover/focus claros.
+
+Estados de foco visíveis: focus:outline-none focus:ring-2 focus:ring-[rgb(var(--brand))] focus:ring-offset-2 focus:ring-offset-[rgb(var(--card))].
+
+Testes/Validação (mínimos)
+Tema escuro aplicado ao Header: ao alternar para dark, o Header troca de fundo, borda e tipografia; ícones assumem currentColor.
+
+Logo azul legível: com fundo escuro + chip/gradiente, a logo mantém legibilidade e destaque.
+
+Consistência: Cards, inputs, bottom tabs e botões refletem o tema escuro (sem “ilhas” claras).
+
+Sem flicker: alternar tema não causa piscar no Header.
+
+Contraste: verificação manual (ou automatizada) de contraste AA nos pares texto/fundo.
+
+Critérios de Aceite
+✅ Header fica harmonioso em dark, mantendo a logo azul legível e destacada.
+
+✅ Ícones e textos do Header usam currentColor e se adaptam ao tema.
+
+✅ Sem utilitários hardcoded que “quebrem” o dark (bg-white, text-black) no Header.
+
+✅ Restante da UI (cards, inputs, bottom tabs) segue os mesmos tokens e está consistente.
+
+✅ Acessibilidade e contraste conformes.
+
+Observações
+Se a logo tiver versão negativa (branca), considerar asset alternativo para dark e trocar por tema. Caso mantenha azul, preserve o chip/gradiente para contraste.
+
+Documentar no README a paleta e o racional de escolha para futuras telas.
+
