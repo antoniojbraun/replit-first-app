@@ -1,208 +1,260 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { signIn, signInWithGoogle, sendPasswordReset } from "../services/auth";
+import { mapAuthErrorToMessage } from "../utils/authErrors";
+import AuthCard from "../components/auth/AuthCard";
+import EmailInput from "../components/auth/EmailInput";
+import PasswordInput from "../components/auth/PasswordInput";
+import SubmitButton from "../components/auth/SubmitButton";
+import GoogleButton from "../components/auth/GoogleButton";
+import FormError from "../components/auth/FormError";
 import { Shield } from "lucide-react";
-import FormInput from "../components/FormInput";
-import Button from "../components/Button";
 import { useToast } from "@/hooks/use-toast";
+
+// Textos em português brasileiro
+const ptBR = {
+  title: 'Entrar',
+  subtitle: 'Acesse sua conta para continuar',
+  email: 'E-mail',
+  password: 'Senha',
+  show: 'Mostrar',
+  hide: 'Ocultar',
+  signIn: 'Entrar',
+  signInWithGoogle: 'Entrar com Google',
+  forgotPassword: 'Esqueci minha senha',
+  createAccount: 'Criar conta',
+  genericError: 'Não foi possível entrar. Tente novamente.',
+  invalidEmail: 'E-mail inválido.',
+  wrongCredentials: 'E-mail ou senha incorretos.',
+  tooManyRequests: 'Muitas tentativas. Tente novamente mais tarde.',
+  successMessage: 'Entrando...',
+  passwordResetSent: 'E-mail de redefinição enviado!',
+  passwordResetError: 'Erro ao enviar e-mail. Tente novamente.',
+} as const;
 
 export default function LoginPage() {
   const [, setLocation] = useLocation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [resetLoading, setResetLoading] = useState(false);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [success, setSuccess] = useState(false);
+  const [generalError, setGeneralError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const { toast } = useToast();
+  const emailRef = useRef<HTMLInputElement>(null);
+
+  // Foco inicial no campo e-mail
+  useEffect(() => {
+    if (emailRef.current) {
+      emailRef.current.focus();
+    }
+  }, []);
+
+  // Validação básica no cliente
+  const validateForm = () => {
+    const errors: Record<string, string> = {};
+    
+    if (!email.trim()) {
+      errors.email = 'E-mail é obrigatório.';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      errors.email = 'E-mail inválido.';
+    }
+    
+    if (!password.trim()) {
+      errors.password = 'Senha é obrigatória.';
+    }
+    
+    setFieldErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Validação no cliente
+    if (!validateForm()) {
+      return;
+    }
+    
     setLoading(true);
-    setErrors({});
+    setGeneralError("");
+    setFieldErrors({});
 
     try {
       await signIn(email, password);
+      
+      // Feedback de sucesso
+      setSuccess(true);
       toast({
-        title: "Welcome back!",
-        description: "You have successfully signed in.",
+        title: "Bem-vindo de volta!",
+        description: "Login realizado com sucesso.",
       });
-      setLocation("/profile");
+      
+      // Breve delay antes do redirect
+      setTimeout(() => {
+        setLocation("/profile");
+      }, 300);
+      
     } catch (error: any) {
       console.error("Login error:", error);
-      let errorMessage = "Failed to sign in. Please check your credentials.";
-      
-      if (error.code === "auth/user-not-found") {
-        errorMessage = "No account found with this email address.";
-      } else if (error.code === "auth/wrong-password") {
-        errorMessage = "Incorrect password.";
-      } else if (error.code === "auth/too-many-requests") {
-        errorMessage = "Too many failed attempts. Please try again later.";
-      }
-      
-      toast({
-        title: "Sign in failed",
-        description: errorMessage,
-        variant: "destructive",
-      });
+      const errorMessage = mapAuthErrorToMessage(error.code);
+      setGeneralError(errorMessage);
     } finally {
       setLoading(false);
     }
   };
 
   const handleGoogleSignIn = async () => {
+    setGoogleLoading(true);
+    setGeneralError("");
+    
     try {
       await signInWithGoogle();
+      
+      // Feedback de sucesso
       toast({
-        title: "Welcome!",
-        description: "Successfully signed in with Google.",
+        title: "Bem-vindo!",
+        description: "Login com Google realizado com sucesso.",
       });
+      
       setLocation("/profile");
+      
     } catch (error: any) {
       console.error("Google sign in error:", error?.code, error?.message);
-      let errorMessage = "Failed to sign in with Google. Please try again.";
-      
-      if (error.code === "auth/unauthorized-domain") {
-        errorMessage = "Domain not authorized. Please check Firebase Console authorized domains.";
-      } else if (error.code === "auth/popup-blocked") {
-        errorMessage = "Popup was blocked. Please allow popups and try again.";
-      } else if (error.code === "auth/popup-closed-by-user") {
-        errorMessage = "Sign in was cancelled.";
-      }
-      
-      toast({
-        title: "Google sign in failed",
-        description: errorMessage,
-        variant: "destructive",
-      });
+      const errorMessage = mapAuthErrorToMessage(error.code);
+      setGeneralError(errorMessage);
+    } finally {
+      setGoogleLoading(false);
     }
   };
 
-  const handleForgotPassword = async () => {
-    if (!email) {
-      toast({
-        title: "Email required",
-        description: "Please enter your email address first.",
-        variant: "destructive",
-      });
+  const handlePasswordReset = async () => {
+    if (!email.trim()) {
+      setGeneralError("Digite seu e-mail primeiro.");
+      return;
+    }
+    
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setGeneralError("Digite um e-mail válido.");
       return;
     }
 
     setResetLoading(true);
+    setGeneralError("");
+    
     try {
       await sendPasswordReset(email);
       toast({
-        title: "Password reset sent",
-        description: "Check your email for password reset instructions.",
+        title: ptBR.passwordResetSent,
+        description: "Verifique sua caixa de entrada para redefinir a senha.",
       });
     } catch (error: any) {
       console.error("Password reset error:", error);
-      toast({
-        title: "Failed to send reset email",
-        description: "Please check your email address and try again.",
-        variant: "destructive",
-      });
+      const errorMessage = mapAuthErrorToMessage(error.code);
+      setGeneralError(errorMessage);
     } finally {
       setResetLoading(false);
     }
   };
 
   return (
-    <div className="p-6">
-      <div className="max-w-md mx-auto">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <div className="w-16 h-16 bg-gradient-to-br from-primary to-primary/80 rounded-2xl mx-auto mb-4 flex items-center justify-center">
-            <Shield className="w-8 h-8 text-white" />
-          </div>
-          <h1 className="text-2xl font-semibold text-gray-900 mb-2">Welcome back</h1>
-          <p className="text-gray-600">Sign in to your account</p>
+    <AuthCard>
+      {/* Header com logo */}
+      <div className="text-center mb-8">
+        <div className="w-16 h-16 bg-gradient-to-br from-indigo-600 to-indigo-700 rounded-2xl mx-auto mb-6 flex items-center justify-center">
+          <Shield className="w-8 h-8 text-white" />
         </div>
-
-        {/* Login Form */}
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <FormInput
-            label="Email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="Enter your email"
-            required
-            error={errors.email}
-            data-testid="input-email"
-          />
-
-          <FormInput
-            label="Password"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Enter your password"
-            required
-            error={errors.password}
-            data-testid="input-password"
-          />
-
-          {/* Forgot Password Link */}
-          <div className="text-right">
-            <button
-              type="button"
-              onClick={handleForgotPassword}
-              disabled={resetLoading}
-              className="text-sm text-primary hover:text-primary/80 disabled:opacity-50"
-              data-testid="button-forgot-password"
-            >
-              {resetLoading ? "Sending..." : "Forgot password?"}
-            </button>
-          </div>
-
-          {/* Submit Button */}
-          <Button
-            type="submit"
-            loading={loading}
-            className="w-full"
-            data-testid="button-signin"
-          >
-            {loading ? "Signing in..." : "Sign In"}
-          </Button>
-
-          {/* Divider */}
-          <div className="relative my-6">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-gray-300"></div>
-            </div>
-            <div className="relative flex justify-center text-sm">
-              <span className="px-2 bg-gray-50 text-gray-500">Or continue with</span>
-            </div>
-          </div>
-
-          {/* Google Sign In */}
-          <Button
-            type="button"
-            variant="outline"
-            onClick={handleGoogleSignIn}
-            className="w-full"
-            data-testid="button-google-signin"
-          >
-            <svg className="w-5 h-5 mr-3" viewBox="0 0 24 24">
-              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-            </svg>
-            Continue with Google
-          </Button>
-        </form>
-
-        {/* Sign Up Link */}
-        <div className="text-center mt-6">
-          <p className="text-sm text-gray-600">
-            Don't have an account?{" "}
-            <Link href="/signup" className="text-primary hover:text-primary/80 font-medium">
-              Sign up
-            </Link>
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold text-neutral-900 dark:text-neutral-100 mb-2">
+          {ptBR.title}
+        </h1>
+        <p className="text-neutral-600 dark:text-neutral-400">
+          {ptBR.subtitle}
+        </p>
       </div>
-    </div>
+
+      {/* Erro geral */}
+      <FormError message={generalError} />
+
+      {/* Formulário */}
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <EmailInput
+          ref={emailRef}
+          label={ptBR.email}
+          value={email}
+          onChange={setEmail}
+          error={fieldErrors.email}
+          disabled={loading || googleLoading}
+        />
+
+        <PasswordInput
+          label={ptBR.password}
+          value={password}
+          onChange={setPassword}
+          error={fieldErrors.password}
+          disabled={loading || googleLoading}
+          showLabel={ptBR.show}
+          hideLabel={ptBR.hide}
+        />
+
+        {/* Link "Esqueci minha senha" */}
+        <div className="text-right">
+          <button
+            type="button"
+            onClick={handlePasswordReset}
+            disabled={resetLoading || loading || googleLoading}
+            className="text-sm text-indigo-600 dark:text-indigo-400 hover:underline focus:outline-none focus:underline disabled:opacity-60 disabled:cursor-not-allowed"
+            data-testid="button-forgot-password"
+          >
+            {resetLoading ? "Enviando..." : ptBR.forgotPassword}
+          </button>
+        </div>
+
+        {/* Botão Entrar */}
+        <SubmitButton
+          loading={loading}
+          success={success}
+          disabled={googleLoading}
+        >
+          {success ? ptBR.successMessage : ptBR.signIn}
+        </SubmitButton>
+
+        {/* Divisor */}
+        <div className="relative my-6">
+          <div className="absolute inset-0 flex items-center">
+            <div className="w-full border-t border-neutral-300 dark:border-neutral-700"></div>
+          </div>
+          <div className="relative flex justify-center text-sm">
+            <span className="px-3 bg-white dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400">
+              ou
+            </span>
+          </div>
+        </div>
+      </form>
+
+      {/* Botão Google */}
+      <GoogleButton
+        loading={googleLoading}
+        disabled={loading}
+        onClick={handleGoogleSignIn}
+      >
+        {ptBR.signInWithGoogle}
+      </GoogleButton>
+
+      {/* Link "Criar conta" */}
+      <div className="text-center mt-6">
+        <p className="text-sm text-neutral-600 dark:text-neutral-400">
+          Não tem uma conta?{" "}
+          <Link 
+            href="/signup" 
+            className="text-indigo-600 dark:text-indigo-400 hover:underline font-medium focus:outline-none focus:underline"
+            data-testid="link-signup"
+          >
+            {ptBR.createAccount}
+          </Link>
+        </p>
+      </div>
+    </AuthCard>
   );
 }

@@ -1,0 +1,164 @@
+Contexto
+
+Stack: React + Vite + TypeScript + Tailwind CSS + Firebase Auth.
+
+Já existe login por e‑mail/senha e Google.
+
+App é mobile‑first com bottom tabs.
+
+Objetivo
+Recriar a tela de Login com uma UI moderna, fluida e traduzida para português (pt‑BR), mantendo a lógica atual de autenticação. Entregar componentes com código limpo, acessível e responsivo.
+
+Requisitos de UI/UX
+Layout
+
+Container centralizado com cartão “elevado” (rounded‑2xl, shadow‑xl, p‑6 em mobile e p‑8 em desktop).
+
+Espaçamento generoso (gap‑4/6), tipografia clara, hierarquia visual.
+
+Mobile‑first, mas bonito em desktop (max‑w‑sm/md).
+
+Dark mode suportado (usar classes dark: do Tailwind).
+
+Elementos do topo
+
+Logo do app (placeholder) + título: “Entrar” e subtítulo: “Acesse sua conta para continuar” (pt‑BR).
+
+Suporte a descrição curta de erros gerais abaixo do título (ex.: “Seu e‑mail ou senha estão incorretos.”).
+
+Formulário
+
+Campos:
+
+E‑mail (type="email", autoComplete="email", inputMode="email").
+
+Senha (type="password", autoComplete="current-password"), com toggle de visibilidade (ícone olho) e botão acessível.
+
+Botão Entrar com estado loading (spinner no botão).
+
+Link “Esqueci minha senha” (pt‑BR) abaixo da senha.
+
+Link “Criar conta” (pt‑BR) abaixo do botão.
+
+Botão Entrar com Google com ícone do Google, estilo contornado e foco visível.
+
+Validação e mensagens (pt‑BR)
+
+Validação básica no cliente (HTML5 + fallback JS).
+
+Erros do Firebase mapeados para mensagens amigáveis (ex.:
+
+auth/invalid-email → “E‑mail inválido.”
+
+auth/user-not-found ou auth/wrong-password → “E‑mail ou senha incorretos.”
+
+auth/too-many-requests → “Muitas tentativas. Tente novamente mais tarde.”
+
+Genérico → “Não foi possível entrar. Tente novamente.”)
+
+Exibir erros inline sob o campo e alerta geral no topo do form.
+
+Acessibilidade
+
+Labels associadas (htmlFor), aria-invalid, aria-describedby em erros.
+
+Foco visível para todos os elementos interativos.
+
+Submit com Enter; foco inicial no campo e‑mail.
+
+Botões com aria-busy quando em loading.
+
+Animações sutis
+
+Montagem do cartão com fade+slide leve (Framer Motion ou CSS simples).
+
+Feedback de sucesso leve (ex.: breve highlight verde no botão) antes do redirect.
+
+Responsividade & dark mode
+
+Em dark: fundo bg-neutral-900, cartão bg-neutral-800, textos text-neutral-100.
+
+Em light: fundo suave bg-neutral-50, cartão bg-white, textos text-neutral-900.
+
+Implementação (detalhes técnicos)
+Criar componente LoginPage.tsx refeito em TypeScript com Tailwind.
+
+Separar componentes:
+
+AuthCard (layout do cartão)
+
+EmailInput, PasswordInput (com toggle visibilidade)
+
+SubmitButton (loading)
+
+GoogleButton
+
+FormError (alerta acessível)
+
+Não alterar a lógica existente de navegação pós‑login (ex.: navigate('/profile')) — apenas melhorar UI/UX.
+
+Textos 100% em pt‑BR (sem hardcode em inglês). Centralizar strings num objeto local ptBR:
+
+ts
+Copiar
+Editar
+const ptBR = {
+  title: 'Entrar',
+  subtitle: 'Acesse sua conta para continuar',
+  email: 'E-mail',
+  password: 'Senha',
+  show: 'Mostrar',
+  hide: 'Ocultar',
+  signIn: 'Entrar',
+  signInWithGoogle: 'Entrar com Google',
+  forgotPassword: 'Esqueci minha senha',
+  createAccount: 'Criar conta',
+  genericError: 'Não foi possível entrar. Tente novamente.',
+  invalidEmail: 'E-mail inválido.',
+  wrongCredentials: 'E-mail ou senha incorretos.',
+  tooManyRequests: 'Muitas tentativas. Tente novamente mais tarde.',
+};
+Mapeamento de erros Firebase numa função mapAuthErrorToMessage(code: string): string.
+
+Esboço de estilos Tailwind (padrão)
+Container: min-h-screen grid place-items-center px-4 bg-neutral-50 dark:bg-neutral-900
+
+Card: w-full max-w-md rounded-2xl bg-white dark:bg-neutral-800 shadow-xl p-6 md:p-8
+
+Inputs: w-full rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500
+
+Botão primário: w-full rounded-xl py-3 font-medium bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-60 disabled:cursor-not-allowed
+
+Botão Google: w-full rounded-xl py-3 font-medium border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 hover:bg-neutral-50 dark:hover:bg-neutral-800
+
+Links: text-sm text-indigo-600 hover:underline dark:text-indigo-400
+
+Erro: mt-2 text-sm text-red-600 dark:text-red-400
+
+Integração com Firebase (já existente, apenas usar)
+onSubmit chama signInWithEmailAndPassword(auth, email, password).
+
+Em sucesso: feedback curto (ex.: setar success=true por 300ms) e navigate('/profile', { replace: true }).
+
+Em erro: exibir mensagens pt‑BR via mapAuthErrorToMessage.
+
+Critérios de Aceite (obrigatórios)
+Tudo em pt‑BR e responsivo (mobile‑first) com dark mode.
+
+Acessível: labels, foco visível, Enter para enviar, mensagens de erro com aria-*.
+
+Validação: erros amigáveis mapeados do Firebase aparecem corretamente.
+
+Loading: botão “Entrar” mostra spinner e desabilita durante a tentativa.
+
+Google: botão presente, com ícone, e feedback visual ao clicar; mantém comportamento atual pós‑login.
+
+Design: cartão elevado, animação suave de entrada, layout limpo e moderno.
+
+Código: componentes desacoplados, strings centralizadas em ptBR, TypeScript sem any desnecessário.
+
+Observações
+
+Não remover funcionalidades existentes; apenas refatorar UI/UX da tela de login.
+
+Se necessário, incluir Framer Motion apenas para animação de entrada do card.
