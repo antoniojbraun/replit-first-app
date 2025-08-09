@@ -1,0 +1,84 @@
+Contexto
+
+Stack: React + Vite + TypeScript + Firebase Auth + Firestore.
+
+Fluxo atual: cadastro usando createUserWithEmailAndPassword + criação de documento users/{uid} no Firestore.
+
+Problema a investigar: confirmar se o campo email no Firestore está sendo salvo corretamente no momento do cadastro.
+
+O que quero que você faça
+Auditar o código de cadastro
+
+Localize a função usada para criar usuários (ex.: signUp, createUser, handleSignup).
+
+Verifique:
+
+Se createUserWithEmailAndPassword(auth, email, password) está sendo chamado corretamente.
+
+Se após o sucesso, o doc em users/{uid} está sendo criado imediatamente e recebendo o e-mail retornado pelo Firebase (userCredential.user.email) — não o valor do input, para evitar inconsistências.
+
+Código esperado para salvar e-mail
+
+ts
+Copiar
+Editar
+import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { auth, db } from './firebase';
+
+export async function signUp(email: string, password: string) {
+  const cred = await createUserWithEmailAndPassword(auth, email, password);
+  const user = cred.user;
+
+  // Salvando no Firestore
+  await setDoc(doc(db, 'users', user.uid), {
+    uid: user.uid,
+    email: user.email, // pegando do Firebase Auth
+    name: '',
+    phone: '',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+}
+Verificar no Firestore
+
+Após criar uma conta:
+
+Vá no Firestore Console → users/{uid}.
+
+O campo email deve conter exatamente o e-mail criado (mesma string de user.email).
+
+Não pode estar null, vazio ou com valor diferente.
+
+Testes automáticos para confirmar
+
+Adicionar log na função de cadastro:
+
+ts
+Copiar
+Editar
+console.log('[signUp] Criado usuário:', user.uid, 'Email salvo:', user.email);
+Criar conta teste → conferir no console e no Firestore.
+
+Se detectar problema
+
+Possíveis causas:
+
+Está usando o valor do input (email) mas não está passando ele corretamente.
+
+Está salvando antes de createUserWithEmailAndPassword completar.
+
+Está criando doc no Firestore em outro local e sobrescrevendo o e-mail.
+
+Corrigir para sempre usar user.email do objeto retornado pelo Firebase Auth e salvar após o cadastro.
+
+Critérios de Aceite
+✅ Ao criar conta com e-mail/senha, o documento users/{uid} no Firestore contém:
+
+email igual a user.email retornado pelo Firebase.
+
+uid igual ao UID do usuário.
+
+✅ Valor persistente no Firestore (ao deslogar e logar novamente, o campo email continua correto).
+
+✅ Logs mostram Email salvo: com o valor exato criado.

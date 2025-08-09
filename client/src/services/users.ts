@@ -21,19 +21,30 @@ export async function getUserDoc(uid: string): Promise<UserDocument | null> {
 // Create doc only on signUp - never overwrite existing data
 export async function ensureUserDocOnSignUp(uid: string, email: string): Promise<void> {
   const ref = doc(db, "users", uid);
-  console.log('[ensureUserDocOnSignUp] checking', ref.path);
+  console.log('[ensureUserDocOnSignUp] checking', ref.path, 'para email:', email);
   
   const snap = await getDoc(ref);
   if (!snap.exists()) {
-    console.log('[ensureUserDocOnSignUp] creating new doc for', uid);
-    await setDoc(ref, {
+    console.log('[ensureUserDocOnSignUp] creating new doc for', uid, 'with email from Firebase Auth:', email);
+    
+    const userData = {
       uid,
-      email,
+      email, // Using user.email from Firebase Auth, not input
       name: '',
       phone: '',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
-    });
+    };
+    
+    await setDoc(ref, userData);
+    console.log('[ensureUserDocOnSignUp] Documento criado com sucesso. Email salvo:', email);
+    
+    // Verificação imediata
+    const verification = await getDoc(ref);
+    if (verification.exists()) {
+      const data = verification.data();
+      console.log('[ensureUserDocOnSignUp] Verificação - Email no Firestore:', data.email);
+    }
   } else {
     console.log('[ensureUserDocOnSignUp] doc already exists, skipping creation');
   }

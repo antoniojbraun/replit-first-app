@@ -12,8 +12,11 @@ import { auth, googleProvider } from "./firebase";
 import { ensureUserDocOnSignUp } from "./users";
 
 export async function signUp(email: string, password: string) {
+  console.log('[signUp] Iniciando cadastro com email:', email);
   const userCredential = await createUserWithEmailAndPassword(auth, email, password);
   const user = userCredential.user;
+  
+  console.log('[signUp] Criado usuário:', user.uid, 'Email salvo:', user.email);
   
   // Create user document in Firestore ONLY on signup
   await ensureUserDocOnSignUp(user.uid, user.email!);
@@ -52,6 +55,8 @@ export async function signInWithGoogle() {
     
     const result = await signInWithPopup(auth, googleProvider);
     const user = result.user;
+    
+    console.log('[signInWithGoogle] Usuario autenticado:', user.uid, 'Email from Google:', user.email);
     
     // Only ensure doc exists on first Google signup - DON'T overwrite existing data
     await ensureUserDocOnSignUp(user.uid, user.email!);

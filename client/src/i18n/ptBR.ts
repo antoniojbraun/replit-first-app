@@ -76,7 +76,6 @@ export const ptBR = {
   profilePasswordUpdated: 'Senha alterada',
   profileChangePassword: 'Alterar senha',
   profileNewPassword: 'Nova senha',
-  profilePasswordUpdated: 'Senha atualizada com sucesso.',
   profileIncomplete: 'Perfil incompleto',
   profileComplete: 'Perfil completo',
   profileLastUpdated: 'Última atualização',
