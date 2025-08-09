@@ -146,4 +146,11 @@ export const ptBR = {
   tabHome: 'Início',
   tabProfile: 'Perfil', 
   tabHelp: 'Ajuda',
+
+  // Aparência / Dark Mode
+  appearanceTitle: 'Aparência',
+  appearanceDesc: 'Escolha entre claro e escuro.',
+  appearanceDarkMode: 'Modo escuro',
+  appearanceEnable: 'Ativar modo escuro',
+  appearanceDisable: 'Desativar modo escuro',
 };

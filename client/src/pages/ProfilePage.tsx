@@ -3,17 +3,19 @@ import { useAuth } from "../hooks/useAuth";
 import { useUserDoc } from "../hooks/useUserDoc";
 import { updateUserPassword, updateUserDisplayName } from "../services/auth";
 import { saveUserProfile } from "../services/users";
-import { User, Mail, AlertTriangle } from "lucide-react";
+import { User, Mail, AlertTriangle, Moon, Sun } from "lucide-react";
 import FormInput from "../components/FormInput";
 import Button from "../components/Button";
 import DeleteAccountModal from "../components/DeleteAccountModal";
 import { useToast } from "@/hooks/use-toast";
+import { useTheme } from "../theme/ThemeProvider";
 import { t } from "../i18n";
 
 export default function ProfilePage() {
   const { user } = useAuth();
   const { userDoc, loading } = useUserDoc(user?.uid);
   const { toast } = useToast();
+  const { theme, toggleTheme } = useTheme();
   
   console.log('[ProfilePage] mounted with uid:', user?.uid);
 
@@ -146,7 +148,7 @@ export default function ProfilePage() {
   const displayName = userDoc?.name || user.displayName || user.email?.charAt(0).toUpperCase() || "U";
 
   return (
-    <div className="p-6">
+    <div className="p-6 min-h-screen bg-gray-50 dark:bg-neutral-900 transition-colors">
       <div className="max-w-md mx-auto space-y-6">
         {/* Profile Header */}
         <div className="text-center">
@@ -155,29 +157,29 @@ export default function ProfilePage() {
               {displayName.charAt(0)}
             </span>
           </div>
-          <h1 className="text-2xl font-semibold text-gray-900">{t.profileTitle}</h1>
-          <p className="text-gray-600">Gerencie suas informações da conta</p>
+          <h1 className="text-2xl font-semibold text-gray-900 dark:text-neutral-100">{t.profileTitle}</h1>
+          <p className="text-gray-600 dark:text-neutral-400">Gerencie suas informações da conta</p>
         </div>
 
         {/* Profile Information */}
-        <div className="bg-white rounded-xl border border-gray-200 p-6">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Informações pessoais</h2>
+        <div className="bg-white dark:bg-neutral-800 rounded-xl border border-gray-200 dark:border-neutral-700 p-6">
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-neutral-100 mb-4">Informações pessoais</h2>
           
           <form onSubmit={handleUpdateProfile} className="space-y-4">
             {/* Email (readonly) */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Email</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Email</label>
               <div className="relative">
                 <input
                   type="email"
                   value={user.email || ""}
-                  className="w-full px-4 py-3 pl-12 border border-gray-300 rounded-lg bg-gray-50 text-gray-600 cursor-not-allowed"
+                  className="w-full px-4 py-3 pl-12 border border-gray-300 dark:border-neutral-600 rounded-lg bg-gray-50 dark:bg-neutral-700 text-gray-600 dark:text-neutral-300 cursor-not-allowed"
                   readOnly
                   data-testid="input-profile-email"
                 />
-                <Mail className="w-5 h-5 text-gray-400 absolute left-4 top-1/2 transform -translate-y-1/2" />
+                <Mail className="w-5 h-5 text-gray-400 dark:text-neutral-500 absolute left-4 top-1/2 transform -translate-y-1/2" />
               </div>
-              <p className="text-xs text-gray-500 mt-1">O e-mail não pode ser alterado</p>
+              <p className="text-xs text-gray-500 dark:text-neutral-400 mt-1">O e-mail não pode ser alterado</p>
             </div>
 
             <FormInput
@@ -210,8 +212,8 @@ export default function ProfilePage() {
         </div>
 
         {/* Security Settings */}
-        <div className="bg-white rounded-xl border border-gray-200 p-6">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Segurança</h2>
+        <div className="bg-white dark:bg-neutral-800 rounded-xl border border-gray-200 dark:border-neutral-700 p-6">
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-neutral-100 mb-4">Segurança</h2>
           
           <form onSubmit={handleChangePassword} className="space-y-4">
             <FormInput
@@ -247,16 +249,60 @@ export default function ProfilePage() {
           </form>
         </div>
 
-
+        {/* Appearance Section */}
+        <div className="bg-white dark:bg-neutral-800 rounded-xl border border-gray-200 dark:border-neutral-700 p-6">
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-neutral-100 mb-2">
+            {t.appearanceTitle}
+          </h2>
+          <p className="text-sm text-gray-600 dark:text-neutral-300 mb-4">
+            {t.appearanceDesc}
+          </p>
+          
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              {theme === 'dark' ? (
+                <Moon className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+              ) : (
+                <Sun className="w-5 h-5 text-amber-500" />
+              )}
+              <span className="text-sm font-medium text-gray-800 dark:text-neutral-200">
+                {t.appearanceDarkMode}
+              </span>
+            </div>
+            
+            <button
+              type="button"
+              className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:focus:ring-offset-neutral-800 ${
+                theme === 'dark'
+                  ? 'bg-indigo-600'
+                  : 'bg-gray-300 dark:bg-neutral-600'
+              }`}
+              role="switch"
+              aria-checked={theme === 'dark'}
+              aria-label={theme === 'dark' ? t.appearanceDisable : t.appearanceEnable}
+              onClick={toggleTheme}
+              data-testid="toggle-dark-mode"
+            >
+              <span className="sr-only">
+                {theme === 'dark' ? t.appearanceDisable : t.appearanceEnable}
+              </span>
+              <span
+                className={`inline-block h-5 w-5 rounded-full bg-white shadow-lg transform transition-transform duration-200 ${
+                  theme === 'dark' ? 'translate-x-6' : 'translate-x-1'
+                }`}
+              />
+            </button>
+          </div>
+        </div>
 
         {/* Danger Zone */}
-        <div className="bg-red-50 border border-red-200 rounded-xl p-6">
+        <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl p-6">
           <div className="flex items-center space-x-3 mb-4">
-            <AlertTriangle className="w-6 h-6 text-red-600" />
-            <h2 className="text-lg font-semibold text-red-800">{t.deleteAccountDanger}</h2>
+            <AlertTriangle className="w-6 h-6 text-red-600 dark:text-red-500" />
+            <h2 className="text-lg font-semibold text-red-800 dark:text-red-400">{t.deleteAccountDanger}</h2>
           </div>
           
-          <p className="text-sm text-red-700 mb-4">
+          <p className="text-sm text-red-700 dark:text-red-300 mb-4">
             {t.deleteAccountWarning}
           </p>
 
@@ -270,16 +316,16 @@ export default function ProfilePage() {
         </div>
 
         {/* Account Stats */}
-        <div className="bg-gray-100 rounded-xl p-4">
+        <div className="bg-gray-100 dark:bg-neutral-700 rounded-xl p-4">
           <div className="flex items-center justify-between text-sm">
-            <span className="text-gray-600">Membro desde</span>
-            <span className="text-gray-900 font-medium" data-testid="text-member-since">
+            <span className="text-gray-600 dark:text-neutral-300">Membro desde</span>
+            <span className="text-gray-900 dark:text-neutral-100 font-medium" data-testid="text-member-since">
               {formatDate(userDoc?.createdAt)}
             </span>
           </div>
           <div className="flex items-center justify-between text-sm mt-2">
-            <span className="text-gray-600">Última atualização</span>
-            <span className="text-gray-900 font-medium" data-testid="text-last-updated">
+            <span className="text-gray-600 dark:text-neutral-300">Última atualização</span>
+            <span className="text-gray-900 dark:text-neutral-100 font-medium" data-testid="text-last-updated">
               {formatDate(userDoc?.updatedAt)}
             </span>
           </div>

@@ -1,0 +1,210 @@
+Contexto
+
+Stack: React + Vite + TypeScript + Tailwind + Firebase Auth + Firestore.
+
+App mobile‑first, pt‑BR, com páginas Home, Login, Signup, Profile, Help e bottom tabs.
+
+Já existe i18n (ptBR.ts) e regras de perfil em users/{uid}.
+
+Queremos um controle para alternar o tema claro/escuro na página de Perfil, com persistência e acessibilidade.
+
+Objetivos
+Ativar Dark Mode por classe no Tailwind.
+
+Criar ThemeProvider global com persistência:
+
+Ler/gravar tema em localStorage (fast UX) e espelhar em Firestore users/{uid}.theme (opcional, mas implementar).
+
+Adicionar toggle (switch) na página de Perfil em uma seção “Aparência”.
+
+Garantir pt‑BR, a11y e testes básicos.
+
+Implementação — passo a passo
+1) Tailwind: habilitar dark mode por classe
+Em tailwind.config.js, garanta:
+
+js
+Copiar
+Editar
+module.exports = {
+  darkMode: 'class',
+  // content: ['index.html','./src/**/*.{ts,tsx}'],
+  // theme, plugins...
+};
+No index.html, mantenha <html> sem classe fixa; o ThemeProvider vai aplicar class="dark" dinamicamente.
+
+2) Criar ThemeProvider (global)
+Arquivo: src/theme/ThemeProvider.tsx
+
+Requisitos:
+
+Estado theme: 'light' | 'dark' | 'system' (opcionalmente só light/dark; implemente light/dark).
+
+Carregar de localStorage.getItem('theme') (fallback light).
+
+Aplicar/retirar a classe dark no document.documentElement.
+
+Expor hook useTheme() com { theme, setTheme, toggleTheme }.
+
+Se usuário logado (auth.currentUser), sincronizar em users/{uid}.theme (merge) quando alterar; e na montagem, se existir valor no Firestore, priorizar o do servidor.
+
+Sugestão mínima:
+
+ts
+Copiar
+Editar
+// src/theme/ThemeProvider.tsx
+import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { auth, db } from '../services/firebase';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+
+type Theme = 'light' | 'dark';
+type Ctx = { theme: Theme; toggleTheme: () => void; setTheme: (t: Theme) => void };
+
+const ThemeCtx = createContext<Ctx | null>(null);
+
+export function ThemeProvider({ children }: { children: ReactNode }) {
+  const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem('theme') as Theme) || 'light');
+
+  // aplica classe no <html>
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'dark') root.classList.add('dark'); else root.classList.remove('dark');
+    localStorage.setItem('theme', theme);
+  }, [theme]);
+
+  // sincroniza com Firestore se logado
+  useEffect(() => {
+    const u = auth.currentUser;
+    if (!u) return;
+    // lê preferencia do servidor uma vez
+    (async () => {
+      const snap = await getDoc(doc(db, 'users', u.uid));
+      const srv = snap.exists() ? (snap.data() as any).theme : null;
+      if (srv === 'light' || srv === 'dark') setTheme(srv);
+    })();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // salvar no servidor quando mudar (debounce simples)
+  useEffect(() => {
+    const u = auth.currentUser;
+    if (!u) return;
+    const t = setTimeout(async () => {
+      await setDoc(doc(db, 'users', u.uid), { theme }, { merge: true });
+    }, 200);
+    return () => clearTimeout(t);
+  }, [theme]);
+
+  const value: Ctx = {
+    theme,
+    setTheme,
+    toggleTheme: () => setTheme(prev => (prev === 'dark' ? 'light' : 'dark')),
+  };
+  return <ThemeCtx.Provider value={value}>{children}</ThemeCtx.Provider>;
+}
+
+export function useTheme() {
+  const ctx = useContext(ThemeCtx);
+  if (!ctx) throw new Error('useTheme must be used within ThemeProvider');
+  return ctx;
+}
+Envolver a árvore em src/main.tsx:
+
+tsx
+Copiar
+Editar
+// dentro do <Router> ou nível raiz:
+<ThemeProvider>
+  <App />
+</ThemeProvider>
+3) UI: seção “Aparência” na página de Perfil
+Em src/pages/ProfilePage.tsx, criar um card “Aparência” abaixo do formulário de perfil:
+
+Título: “Aparência”
+
+Descrição: “Escolha entre claro e escuro.”
+
+Switch acessível com rótulo “Modo escuro”:
+
+aria-pressed ou role="switch" + aria-checked
+
+Texto do estado: “Ativado/Desativado”
+
+Ao alternar, chamar toggleTheme() (ou setTheme('dark'|'light')).
+
+Estilos Tailwind (exemplo):
+
+tsx
+Copiar
+Editar
+<div className="mt-6 rounded-2xl bg-white dark:bg-neutral-800 shadow p-4 md:p-6">
+  <h2 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">Aparência</h2>
+  <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-300">Escolha entre claro e escuro.</p>
+
+  <div className="mt-4 flex items-center justify-between">
+    <span className="text-sm text-neutral-800 dark:text-neutral-200">Modo escuro</span>
+    <button
+      type="button"
+      className="relative inline-flex h-7 w-12 items-center rounded-full transition
+                 bg-neutral-300 dark:bg-neutral-700 data-[on=true]:bg-indigo-600"
+      aria-label="Alternar modo escuro"
+      role="switch"
+      aria-checked={theme === 'dark'}
+      data-on={theme === 'dark'}
+      onClick={toggleTheme}
+    >
+      <span className="sr-only">{theme === 'dark' ? 'Desativar' : 'Ativar'} modo escuro</span>
+      <span className="inline-block h-5 w-5 translate-x-1 rounded-full bg-white transition
+                       data-[on=true]:translate-x-6" data-on={theme === 'dark'} />
+    </button>
+  </div>
+</div>
+Textos em pt‑BR; se usa i18n, adicione as chaves:
+
+ts
+Copiar
+Editar
+appearanceTitle: 'Aparência',
+appearanceDesc: 'Escolha entre claro e escuro.',
+appearanceDarkMode: 'Modo escuro',
+appearanceEnable: 'Ativar modo escuro',
+appearanceDisable: 'Desativar modo escuro',
+4) Regras Firestore (conferir)
+users/{uid} já permite update do próprio usuário (mantém).
+
+Opcional: validar tipo do campo theme:
+
+kotlin
+Copiar
+Editar
+allow update: if request.auth.uid == uid
+  && (request.resource.data.theme in ['light','dark'] || !('theme' in request.resource.data));
+5) Testes (mínimos)
+Unit/Integration (RTL + Vitest):
+
+Renderizar ProfilePage com Provider → clicar no switch → verificar que document.documentElement ganhou/perdeu class="dark".
+
+Mockar Firestore: verificar que setDoc(..., { theme: 'dark' }, { merge: true }) foi chamado após o toggle.
+
+E2E (opcional):
+
+Entrar, ir ao Perfil, alternar tema, dar reload → tema persiste (lido de localStorage e/ou Firestore).
+
+Critérios de Aceite
+✅ Toggle de modo escuro visível na página de Perfil, com rótulos pt‑BR e acessível (switch).
+
+✅ Tema aplica class="dark" no <html> e reflete nos componentes (cores dark: do Tailwind).
+
+✅ Persistência: escolha salva em localStorage e espelhada em users/{uid}.theme (merge).
+
+✅ Após reload e/ou relogin, o tema volta conforme preferência.
+
+✅ Código em TS, sem any desnecessário; estilização mobile‑first consistente.
+
+Observações
+Não remova dark mode automático do sistema; aqui estamos priorizando o controle manual do usuário (mais previsível).
+
+Se preferir, podemos adicionar opção “sistema” no futuro.
+
+Mantenha coerência de cores dos cards e bottom tabs em dark: (já usado no app).
