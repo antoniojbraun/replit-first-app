@@ -53,7 +53,7 @@ export default function HomePage() {
         />
 
         {/* Conteúdo baseado no status do usuário */}
-        <div className="space-y-6">
+        <div className="space-y-8">
           {isLoggedIn ? (
             <>
               {/* Card de Status do Usuário */}

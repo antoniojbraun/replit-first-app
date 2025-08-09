@@ -21,7 +21,7 @@ export default function StatusCard({ profileComplete, email, lastUpdated }: Stat
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, delay: 0.2, ease: "easeOut" }}
-      className="rounded-2xl bg-white dark:bg-neutral-800 shadow-lg p-4 md:p-6 space-y-4"
+      className="rounded-2xl bg-white dark:bg-neutral-800 shadow-lg p-6 md:p-8 space-y-6"
     >
       {/* Status do Perfil */}
       <div className="flex items-center justify-between">
@@ -50,26 +50,26 @@ export default function StatusCard({ profileComplete, email, lastUpdated }: Stat
       </div>
 
       {/* E-mail */}
-      <div className="flex items-center space-x-2">
-        <Mail className="h-5 w-5 text-neutral-600 dark:text-neutral-400" />
-        <div>
-          <p className="text-sm font-medium text-neutral-900 dark:text-neutral-100">
+      <div className="flex items-start space-x-3">
+        <Mail className="h-5 w-5 text-neutral-600 dark:text-neutral-400 mt-0.5" />
+        <div className="flex-1">
+          <p className="text-sm font-medium text-neutral-900 dark:text-neutral-100 mb-1">
             {ptBR.email}
           </p>
-          <p className="text-xs text-neutral-600 dark:text-neutral-400" data-testid="user-email">
+          <p className="text-sm text-neutral-600 dark:text-neutral-400" data-testid="user-email">
             {email}
           </p>
         </div>
       </div>
 
       {/* Última atualização */}
-      <div className="flex items-center space-x-2">
-        <Clock className="h-5 w-5 text-neutral-600 dark:text-neutral-400" />
-        <div>
-          <p className="text-sm font-medium text-neutral-900 dark:text-neutral-100">
+      <div className="flex items-start space-x-3">
+        <Clock className="h-5 w-5 text-neutral-600 dark:text-neutral-400 mt-0.5" />
+        <div className="flex-1">
+          <p className="text-sm font-medium text-neutral-900 dark:text-neutral-100 mb-1">
             {ptBR.lastUpdated}
           </p>
-          <p className="text-xs text-neutral-600 dark:text-neutral-400" data-testid="last-updated">
+          <p className="text-sm text-neutral-600 dark:text-neutral-400" data-testid="last-updated">
             {lastUpdated}
           </p>
         </div>

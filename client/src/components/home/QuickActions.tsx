@@ -71,7 +71,7 @@ export default function QuickActions() {
         Ações Rápidas
       </h2>
       
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
         {actions.map((action, index) => {
           const Icon = action.icon;
           
@@ -80,11 +80,11 @@ export default function QuickActions() {
               <button
                 key={index}
                 onClick={action.onClick}
-                className="flex flex-col items-center justify-center p-4 rounded-xl border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-700 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:focus:ring-offset-neutral-800"
+                className="flex flex-col items-center justify-center p-6 rounded-xl border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-700 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:focus:ring-offset-neutral-800 min-h-[100px]"
                 data-testid={action.testId}
               >
-                <Icon className="h-6 w-6 text-neutral-600 dark:text-neutral-400 mb-2" />
-                <span className="text-sm font-medium text-neutral-900 dark:text-neutral-100">
+                <Icon className="h-6 w-6 text-neutral-600 dark:text-neutral-400 mb-3" />
+                <span className="text-sm font-medium text-neutral-900 dark:text-neutral-100 text-center">
                   {action.label}
                 </span>
               </button>
@@ -94,11 +94,11 @@ export default function QuickActions() {
           return (
             <Link key={index} href={action.href!}>
               <button 
-                className="flex flex-col items-center justify-center p-4 rounded-xl border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-700 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:focus:ring-offset-neutral-800 w-full"
+                className="flex flex-col items-center justify-center p-6 rounded-xl border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-700 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:focus:ring-offset-neutral-800 w-full min-h-[100px]"
                 data-testid={action.testId}
               >
-                <Icon className="h-6 w-6 text-neutral-600 dark:text-neutral-400 mb-2" />
-                <span className="text-sm font-medium text-neutral-900 dark:text-neutral-100">
+                <Icon className="h-6 w-6 text-neutral-600 dark:text-neutral-400 mb-3" />
+                <span className="text-sm font-medium text-neutral-900 dark:text-neutral-100 text-center">
                   {action.label}
                 </span>
               </button>
