@@ -1,0 +1,159 @@
+Contexto do projeto
+
+Stack: React + Vite + TypeScript + Tailwind + React Router + Firebase (Auth + Firestore).
+
+Funcionalidades já prontas (validar e complementar):
+
+Cadastro por e‑mail/senha.
+
+Login por e‑mail/senha e Google (popup) com persistência.
+
+Logout.
+
+Reset de senha por e‑mail.
+
+Alterar senha logado.
+
+Tela Perfil: ver e‑mail (read‑only), editar nome e telefone (Firestore), status de perfil completo/incompleto, updatedAt.
+
+Persistência do perfil no Firestore (merge, sem overwrite no login).
+
+Layout mobile‑first com bottom tabs (Home, Perfil, Ajuda).
+
+Rotas públicas e /profile protegida.
+
+UI/UX em pt‑BR e dark mode.
+
+Objetivo: auditar as funcionalidades existentes e entregar um Plano de Testes com casos cobrindo todas as funções e recursos necessários.
+
+O que você deve ENTREGAR
+Relatório de Análise das Funcionalidades
+
+Lista do que existe x o que falta, riscos e pontos frágeis.
+
+Diagrama rápido de fluxos críticos (auth, perfil) e dependências.
+
+Plano de Testes (documento estruturado) com:
+
+Escopo (o que será testado) e fora de escopo.
+
+Riscos e priorização (P1 crítica, P2 alta, P3 média).
+
+Matriz de rastreabilidade: requisito ↔ caso de teste.
+
+Critérios de aceite por área (auth, perfil, navegação, i18n, acessibilidade, dark mode).
+
+Dados de teste (e‑mails válidos/invalidos, senhas fracas/fortes, telefone formats).
+
+Ambientes: local com Firebase Emulators (Auth + Firestore), instruções de setup e comandos.
+
+Casos de Teste detalhados
+
+Formato padrão:
+
+ID, Título, Pré‑condições, Passos, Resultado esperado, Severidade, Etiquetas (unit/integration/e2e), Dados usados.
+
+Cobrir pelo menos:
+
+Auth: signup, login email, login Google (domínios autorizados), logout, reset password, alterar senha (reauth se necessário), persistência (browserLocalPersistence).
+
+Perfil: leitura/escrita em users/{uid}, {merge:true}, updatedAt, não sobrescrever no login, validações (nome/telefone), exibir e‑mail do Auth corretamente.
+
+Rotas protegidas: /profile bloqueia anônimo; não redirecionar durante loading.
+
+UI/UX: toasts, feedbacks de loading, estados de erro mapeados em pt‑BR, dark mode.
+
+I18n: sem textos em inglês (usar chaveamento central).
+
+A11y: foco visível, labels, aria-live para mensagens, navegação por teclado.
+
+Navegação: bottom tabs em mobile e desktop (ativo/selecionado).
+
+Persistência: editar perfil → reload → logout/login → valores permanecem.
+
+Automação sugerida
+
+Unit/integration com Vitest + React Testing Library.
+
+E2E com Playwright (ou Cypress) rodando contra Firebase Emulators.
+
+Mocks do Firebase quando aplicável (ou emuladores para integração).
+
+Cobertura alvo: global ≥ 80%, críticos (serviços de auth/users) ≥ 90%.
+
+Setup Técnico
+
+firebase.json + firebase.emulators configurados; scripts npm:
+
+"emulators": "firebase emulators:start",
+
+"test:unit": "vitest run --coverage",
+
+"test:e2e": "playwright test",
+
+"test:all": "run-p emulators 'wait-on tcp:8080 tcp:9099' test:e2e".
+
+Seeds: script para criar usuário fake no Auth Emulator e doc em users/{uid}.
+
+CI (GitHub Actions ou Replit Nix)
+
+Pipeline com jobs: lint, test:unit, subir emuladores em serviço/contêiner, test:e2e, relatório de cobertura como artefato.
+
+Template de Bug
+
+(issue template) Passos para reproduzir, Resultado esperado x obtido, logs/prints, ambiente, severidade, ID do caso de teste relacionado.
+
+Casos que NÃO podem faltar (exemplos de títulos)
+AUTH
+
+TC‑AUTH‑001: Cadastro salva email e uid corretos no Firestore. (P1)
+
+TC‑AUTH‑002: Login com e‑mail/senha mantém sessão após reload (persistência). (P1)
+
+TC‑AUTH‑003: Login Google não volta para /login (domínio autorizado + persistência). (P1)
+
+TC‑AUTH‑004: Reset de senha envia e-mail válido e mostra mensagem pt‑BR. (P2)
+
+TC‑AUTH‑005: Alterar senha exige reautenticação recente quando necessário. (P1)
+
+PERFIL
+
+TC‑PROF‑001: Salvar nome/telefone com {merge:true} e atualização de updatedAt. (P1)
+
+TC‑PROF‑002: Reload/Logout/Login mantém dados alterados (persistência real). (P1)
+
+TC‑PROF‑003: Não sobrescrever no login (login não recria doc com defaults). (P1)
+
+ROTAS & UI
+
+TC‑ROUTE‑001: /profile protegido; loading não redireciona indevidamente. (P1)
+
+TC‑UI‑001: Mensagens em pt‑BR para erros Firebase. (P2)
+
+TC‑UI‑002: Dark mode aplica classes dark: corretas. (P3)
+
+TC‑NAV‑001: Bottom tabs exibem estado ativo correto e navegam. (P2)
+
+A11y & i18n
+
+TC‑A11Y‑001: Labels associadas + foco visível + teclado. (P2)
+
+TC‑I18N‑001: Varredura sem strings em inglês (script check:i18n). (P2)
+
+Critérios de Aceite do Plano
+Documento de plano entregue (markdown) com escopo, riscos, critérios de aceite, matriz de rastreabilidade.
+
+Conjunto de casos de teste cobrindo todos os fluxos críticos, com IDs e passos claros.
+
+Scripts de teste configurados + instruções para rodar local com Firebase Emulators.
+
+Pipeline de CI proposto (arquivo YML exemplo).
+
+Relatório inicial de lacunas (bugs/pontos frágeis) e recomendações.
+
+Observações
+Priorize testes contra emuladores para confiabilidade/reprodutibilidade.
+
+Onde não for possível emular (ex.: popup do Google), isole a lógica e valide por contratos e efeitos observáveis (estado logado, rotas, storage).
+
+Entregar PRs/patches para ajustes mínimos que tornem o app testável (injeção de dependências, id’s de teste, data‑testids).
