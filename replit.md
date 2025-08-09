@@ -1,0 +1,77 @@
+# Overview
+
+This is a mobile-first React application built with Firebase authentication and Firestore database. The app features a comprehensive authentication system with Google sign-in, user profile management, and a clean, responsive UI designed primarily for mobile devices. It uses modern web technologies including React, TypeScript, Tailwind CSS, and shadcn/ui components, with a full-stack architecture that includes both client and server components.
+
+# User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+# System Architecture
+
+## Frontend Architecture
+- **Framework**: React 18 with TypeScript and Vite for fast development and building
+- **Routing**: Wouter for lightweight client-side routing with protected routes
+- **State Management**: React hooks for local state and TanStack Query for server state management
+- **Styling**: Tailwind CSS with shadcn/ui component library for consistent design system
+- **Mobile-First Design**: Bottom navigation tabs with responsive layout that works on both mobile and desktop
+
+## Authentication System
+- **Provider**: Firebase Authentication with multiple sign-in methods
+- **Sign-in Options**: Email/password authentication and Google OAuth integration
+- **Password Management**: Built-in password reset and update functionality
+- **Route Protection**: Protected routes that redirect unauthenticated users to login
+- **Session Management**: Firebase auth state persistence with automatic token refresh
+
+## Data Storage
+- **Primary Database**: Firestore for user document storage and real-time synchronization
+- **Schema Design**: User documents stored in `users/{uid}` collection with fields for profile information
+- **Data Synchronization**: Real-time listeners for automatic UI updates when user data changes
+- **Backup Storage**: In-memory storage interface for server-side operations (currently using MemStorage)
+
+## UI/UX Design Patterns
+- **Mobile-First Approach**: Fixed bottom navigation tabs mimicking native mobile app behavior
+- **Component Architecture**: Reusable components with consistent styling and behavior patterns
+- **Form Handling**: Controlled components with validation and error handling
+- **Loading States**: Proper loading indicators and skeleton screens for better user experience
+- **Responsive Design**: Fluid layout that adapts from mobile to desktop while maintaining bottom tab navigation
+
+## Server Architecture
+- **Runtime**: Node.js with Express.js framework
+- **Build System**: ESBuild for server bundling and Vite for client bundling
+- **Development Setup**: Hot module replacement and error overlay for development experience
+- **Static Serving**: Vite middleware for serving client assets in development
+- **API Structure**: RESTful API endpoints with `/api` prefix for server routes
+
+# External Dependencies
+
+## Firebase Services
+- **Firebase Authentication**: User authentication with email/password and Google OAuth
+- **Firestore Database**: Real-time NoSQL database for user profile data
+- **Firebase SDK**: Client-side SDK for authentication and database operations
+
+## UI/Component Libraries
+- **shadcn/ui**: Complete component library built on Radix UI primitives
+- **Radix UI**: Unstyled, accessible UI primitives for complex components
+- **Lucide React**: Icon library for consistent iconography throughout the app
+- **Tailwind CSS**: Utility-first CSS framework for styling and responsive design
+
+## Development Tools
+- **Vite**: Build tool and development server with HMR support
+- **TypeScript**: Type safety and better developer experience
+- **ESBuild**: Fast JavaScript bundler for production builds
+- **PostCSS**: CSS processing with Tailwind CSS integration
+
+## State Management & Data Fetching
+- **TanStack Query**: Server state management with caching and background updates
+- **React Hook Form**: Form state management with validation
+- **Wouter**: Lightweight routing library for single-page application navigation
+
+## Database & ORM
+- **Drizzle ORM**: Type-safe SQL query builder (configured for PostgreSQL)
+- **Neon Database**: Serverless PostgreSQL database connection
+- **Drizzle Kit**: Database migration and schema management tools
+
+## Additional Utilities
+- **date-fns**: Date manipulation and formatting library
+- **clsx & tailwind-merge**: Utility for conditional and merged CSS classes
+- **nanoid**: Unique ID generation for various application needs

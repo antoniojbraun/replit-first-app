@@ -1,0 +1,281 @@
+import { useState, useEffect } from "react";
+import { useAuth } from "../hooks/useAuth";
+import { useUserDoc } from "../hooks/useUserDoc";
+import { updateUserPassword, sendPasswordReset, updateUserDisplayName } from "../services/auth";
+import { User, Key, Mail } from "lucide-react";
+import FormInput from "../components/FormInput";
+import Button from "../components/Button";
+import { useToast } from "@/hooks/use-toast";
+
+export default function ProfilePage() {
+  const { user } = useAuth();
+  const { userDoc, save } = useUserDoc();
+  const { toast } = useToast();
+
+  // Profile form state
+  const [name, setName] = useState(userDoc?.name || "");
+  const [phone, setPhone] = useState(userDoc?.phone || "");
+  const [saving, setSaving] = useState(false);
+
+  // Password form state
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
+  const [updatingPassword, setUpdatingPassword] = useState(false);
+
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // Update form values when userDoc changes
+  useEffect(() => {
+    if (userDoc) {
+      setName(userDoc.name || "");
+      setPhone(userDoc.phone || "");
+    }
+  }, [userDoc]);
+
+  const handleUpdateProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setErrors({});
+
+    try {
+      // Save to Firestore
+      await save({ name, phone });
+
+      // Update displayName in Auth if name changed
+      if (user && name !== user.displayName) {
+        await updateUserDisplayName(user, name);
+      }
+
+      toast({
+        title: "Profile updated",
+        description: "Your profile information has been saved successfully.",
+      });
+    } catch (error: any) {
+      console.error("Profile update error:", error);
+      toast({
+        title: "Update failed",
+        description: "Failed to update profile. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setUpdatingPassword(true);
+    setErrors({});
+
+    // Validate passwords
+    if (newPassword.length < 6) {
+      setErrors({ newPassword: "Password must be at least 6 characters" });
+      setUpdatingPassword(false);
+      return;
+    }
+
+    if (newPassword !== confirmNewPassword) {
+      setErrors({ confirmNewPassword: "Passwords do not match" });
+      setUpdatingPassword(false);
+      return;
+    }
+
+    try {
+      await updateUserPassword(newPassword);
+      setNewPassword("");
+      setConfirmNewPassword("");
+      toast({
+        title: "Password updated",
+        description: "Your password has been changed successfully.",
+      });
+    } catch (error: any) {
+      console.error("Password update error:", error);
+      let errorMessage = "Failed to update password. Please try again.";
+      
+      if (error.code === "auth/requires-recent-login") {
+        errorMessage = "Please sign out and sign back in, then try changing your password.";
+      }
+      
+      toast({
+        title: "Password update failed",
+        description: errorMessage,
+        variant: "destructive",
+      });
+    } finally {
+      setUpdatingPassword(false);
+    }
+  };
+
+  const handlePasswordReset = async () => {
+    if (!user?.email) return;
+
+    try {
+      await sendPasswordReset(user.email);
+      toast({
+        title: "Password reset sent",
+        description: "Check your email for password reset instructions.",
+      });
+    } catch (error: any) {
+      console.error("Password reset error:", error);
+      toast({
+        title: "Failed to send reset email",
+        description: "Please try again later.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const formatDate = (date: Date) => {
+    return date.toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "long",
+      day: "numeric"
+    });
+  };
+
+  if (!user) {
+    return null;
+  }
+
+  const displayName = userDoc?.name || user.displayName || user.email?.charAt(0).toUpperCase() || "U";
+
+  return (
+    <div className="p-6">
+      <div className="max-w-md mx-auto space-y-6">
+        {/* Profile Header */}
+        <div className="text-center">
+          <div className="w-20 h-20 bg-gradient-to-br from-primary to-primary/80 rounded-full mx-auto mb-4 flex items-center justify-center">
+            <span className="text-2xl font-semibold text-white" data-testid="profile-avatar">
+              {displayName.charAt(0)}
+            </span>
+          </div>
+          <h1 className="text-2xl font-semibold text-gray-900">Profile</h1>
+          <p className="text-gray-600">Manage your account information</p>
+        </div>
+
+        {/* Profile Information */}
+        <div className="bg-white rounded-xl border border-gray-200 p-6">
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">Personal Information</h2>
+          
+          <form onSubmit={handleUpdateProfile} className="space-y-4">
+            {/* Email (readonly) */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Email</label>
+              <div className="relative">
+                <input
+                  type="email"
+                  value={user.email || ""}
+                  className="w-full px-4 py-3 pl-12 border border-gray-300 rounded-lg bg-gray-50 text-gray-600 cursor-not-allowed"
+                  readOnly
+                  data-testid="input-profile-email"
+                />
+                <Mail className="w-5 h-5 text-gray-400 absolute left-4 top-1/2 transform -translate-y-1/2" />
+              </div>
+              <p className="text-xs text-gray-500 mt-1">Email cannot be changed</p>
+            </div>
+
+            <FormInput
+              label="Full Name"
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Enter your full name"
+              data-testid="input-profile-name"
+            />
+
+            <FormInput
+              label="Phone Number"
+              type="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="Enter your phone number"
+              data-testid="input-profile-phone"
+            />
+
+            <Button
+              type="submit"
+              loading={saving}
+              className="w-full"
+              data-testid="button-save-profile"
+            >
+              {saving ? "Saving..." : "Save Changes"}
+            </Button>
+          </form>
+        </div>
+
+        {/* Security Settings */}
+        <div className="bg-white rounded-xl border border-gray-200 p-6">
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">Security</h2>
+          
+          <form onSubmit={handleChangePassword} className="space-y-4">
+            <FormInput
+              label="New Password"
+              type="password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              placeholder="Enter new password"
+              minLength={6}
+              error={errors.newPassword}
+              data-testid="input-new-password"
+            />
+
+            <FormInput
+              label="Confirm New Password"
+              type="password"
+              value={confirmNewPassword}
+              onChange={(e) => setConfirmNewPassword(e.target.value)}
+              placeholder="Confirm new password"
+              minLength={6}
+              error={errors.confirmNewPassword}
+              data-testid="input-confirm-new-password"
+            />
+
+            <Button
+              type="submit"
+              loading={updatingPassword}
+              className="w-full bg-orange-500 hover:bg-orange-600"
+              data-testid="button-update-password"
+            >
+              {updatingPassword ? "Updating..." : "Update Password"}
+            </Button>
+          </form>
+        </div>
+
+        {/* Account Actions */}
+        <div className="bg-white rounded-xl border border-gray-200 p-6">
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">Account Actions</h2>
+          
+          <button
+            onClick={handlePasswordReset}
+            className="w-full flex items-center justify-between p-3 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+            data-testid="button-password-reset"
+          >
+            <div className="flex items-center space-x-3">
+              <Key className="w-5 h-5 text-gray-600" />
+              <span className="text-gray-700">Send Password Reset Email</span>
+            </div>
+            <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path>
+            </svg>
+          </button>
+        </div>
+
+        {/* Account Stats */}
+        <div className="bg-gray-100 rounded-xl p-4">
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-gray-600">Member since</span>
+            <span className="text-gray-900 font-medium" data-testid="text-member-since">
+              {userDoc?.createdAt ? formatDate(userDoc.createdAt) : "N/A"}
+            </span>
+          </div>
+          <div className="flex items-center justify-between text-sm mt-2">
+            <span className="text-gray-600">Last updated</span>
+            <span className="text-gray-900 font-medium" data-testid="text-last-updated">
+              {userDoc?.updatedAt ? formatDate(userDoc.updatedAt) : "N/A"}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
