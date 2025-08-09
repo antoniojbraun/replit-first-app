@@ -52,15 +52,21 @@ export default function LoginPage() {
   const handleGoogleSignIn = async () => {
     try {
       await signInWithGoogle();
-      // Redirect will be handled by the auth state change
+      toast({
+        title: "Welcome!",
+        description: "Successfully signed in with Google.",
+      });
+      setLocation("/profile");
     } catch (error: any) {
-      console.error("Google sign in error:", error);
+      console.error("Google sign in error:", error?.code, error?.message);
       let errorMessage = "Failed to sign in with Google. Please try again.";
       
       if (error.code === "auth/unauthorized-domain") {
-        errorMessage = "Domain not authorized. Please add 'workspace--braun86.replit.dev' to Firebase Console → Authentication → Settings → Authorized domains";
+        errorMessage = "Domain not authorized. Please check Firebase Console authorized domains.";
       } else if (error.code === "auth/popup-blocked") {
-        errorMessage = "Popup was blocked by browser. Please allow popups and try again.";
+        errorMessage = "Popup was blocked. Please allow popups and try again.";
+      } else if (error.code === "auth/popup-closed-by-user") {
+        errorMessage = "Sign in was cancelled.";
       }
       
       toast({

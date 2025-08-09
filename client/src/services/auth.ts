@@ -4,14 +4,12 @@ import {
   signOut, 
   sendPasswordResetEmail,
   updatePassword,
-  GoogleAuthProvider,
-  signInWithRedirect,
-  getRedirectResult,
+  signInWithPopup,
   updateProfile,
   User
 } from "firebase/auth";
-import { auth } from "./firebase";
-import { createOrMergeUser } from "./users"; // Firebase user document service
+import { auth, googleProvider } from "./firebase";
+import { createOrMergeUser } from "./users";
 
 export async function signUp(email: string, password: string) {
   const userCredential = await createUserWithEmailAndPassword(auth, email, password);
@@ -49,44 +47,30 @@ export async function updateUserPassword(newPassword: string) {
 }
 
 export async function signInWithGoogle() {
-  const provider = new GoogleAuthProvider();
-  provider.addScope('profile');
-  provider.addScope('email');
-  
-  // Force account selection
-  provider.setCustomParameters({
-    prompt: 'select_account'
-  });
-  
   try {
-    await signInWithRedirect(auth, provider);
-  } catch (error) {
-    console.error("Google sign-in error:", error);
+    // Configure provider
+    googleProvider.addScope('profile');
+    googleProvider.addScope('email');
+    googleProvider.setCustomParameters({
+      prompt: 'select_account'
+    });
+    
+    const result = await signInWithPopup(auth, googleProvider);
+    const user = result.user;
+    
+    // Create or update user document in Firestore
+    await createOrMergeUser(user.uid, {
+      uid: user.uid,
+      email: user.email!,
+      name: user.displayName || "",
+      phone: ""
+    });
+    
+    return user;
+  } catch (error: any) {
+    console.error("Google sign-in error:", error?.code, error?.message);
     throw error;
   }
-}
-
-export async function handleGoogleRedirect() {
-  try {
-    const result = await getRedirectResult(auth);
-    if (result) {
-      const user = result.user;
-      
-      // Create or update user document in Firestore
-      await createOrMergeUser(user.uid, {
-        uid: user.uid,
-        email: user.email!,
-        name: user.displayName || "",
-        phone: ""
-      });
-      
-      return user;
-    }
-  } catch (error) {
-    console.error("Error handling Google redirect:", error);
-    // Don't throw the error, just log it to avoid blocking the app
-  }
-  return null;
 }
 
 export async function updateUserDisplayName(user: User, displayName: string) {

@@ -1,0 +1,160 @@
+Contexto do projeto
+
+Stack: React + Vite + TypeScript + Firebase Auth + Firestore.
+
+Já existem login/cadastro por e‑mail/senha funcionando.
+
+Layout mobile‑first, com bottom tabs e rota protegida /profile.
+
+O app roda no Replit (preview em domínio *.repl.co ou *.replit.app) e também local (localhost:5173).
+
+Problema a corrigir
+
+Ao usar Login com Google (signInWithPopup):
+
+A popup abre e autentica,
+
+mas ao fechar, o app volta para /login desconectado (como se nada tivesse acontecido).
+
+Preciso que, após logar com Google, o usuário permaneça autenticado, seja redirecionado para /profile, e o estado persista em reload.
+
+Causas prováveis (corrija todas)
+
+Domínios autorizados no Firebase não incluem o domínio exato do Replit (nem localhost).
+
+Persistência do Auth não está definida para browserLocalPersistence.
+
+Guarda de rotas redireciona para /login enquanto onAuthStateChanged ainda está carregando (loop “falso deslogado”).
+
+Fluxo do Google não trata corretamente signInWithPopup + redirect após onAuthStateChanged.
+
+O que fazer (passo a passo objetivo)
+
+Firebase Console → Authentication → Settings → Authorized domains
+
+Adicione exatamente o domínio atual do preview do Replit (ex.: meuapp.username.repl.co ou meuapp.username.replit.app).
+
+Adicione também: localhost, 127.0.0.1, [::1].
+
+Garanta que Google esteja habilitado em Sign‑in method.
+
+Se estiver usando Google com credenciais próprias, confirme os redirect URIs gerenciados pelo Firebase.
+
+Auth persistence + listener (código)
+
+Em src/services/firebase.ts (ou onde o auth é criado), defina persistência antes de usar o auth:
+
+ts
+Copiar
+Editar
+import { initializeApp } from 'firebase/app';
+import { getAuth, setPersistence, browserLocalPersistence, GoogleAuthProvider } from 'firebase/auth';
+import { getFirestore } from 'firebase/firestore';
+
+const app = initializeApp({
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
+});
+
+export const auth = getAuth(app);
+// 👉 garanta que isto rode na inicialização (ex.: em um módulo carregado por main.tsx)
+await setPersistence(auth, browserLocalPersistence);
+
+export const db = getFirestore(app);
+export const googleProvider = new GoogleAuthProvider();
+
+pgsql
+Copiar
+Editar
+- Se `await` assíncrono no topo não for possível, faça a persistência assim que o app inicializar (ex.: em `main.tsx`) **antes** de qualquer tentativa de login/roteamento.
+
+3) **Hook de Auth com loading real**
+- Em `useAuth.ts`, garanta que o **loading** só fica `false` após o primeiro `onAuthStateChanged`:
+```ts
+import { onAuthStateChanged, User } from 'firebase/auth';
+import { useEffect, useState } from 'react';
+import { auth } from '../services/firebase';
+
+export function useAuth() {
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, (u) => {
+      setUser(u);
+      setLoading(false);
+    });
+    return () => unsub();
+  }, []);
+
+  return { user, loading };
+}
+ProtectedRoute NÃO pode redirecionar enquanto loading=true
+
+ts
+Copiar
+Editar
+import { Navigate } from 'react-router-dom';
+import { useAuth } from '../hooks/useAuth';
+
+export default function ProtectedRoute({ children }: { children: JSX.Element }) {
+  const { user, loading } = useAuth();
+  if (loading) return <div className="p-4">Carregando...</div>;
+  if (!user) return <Navigate to="/login" replace />;
+  return children;
+}
+Fluxo do Google Sign‑In
+
+Em LoginPage.tsx (ou serviço), implemente:
+
+ts
+Copiar
+Editar
+import { signInWithPopup } from 'firebase/auth';
+import { auth, googleProvider } from '../services/firebase';
+import { useNavigate } from 'react-router-dom';
+
+async function signInWithGoogle(navigate: ReturnType<typeof useNavigate>) {
+  try {
+    const cred = await signInWithPopup(auth, googleProvider);
+    // cred.user agora está logado. O onAuthStateChanged vai disparar.
+    navigate('/profile', { replace: true });
+  } catch (err: any) {
+    console.error('Google sign-in error', err?.code, err?.message);
+    alert('Falha no login com Google. Veja o console para detalhes.');
+  }
+}
+Importante: não force navigate('/login') em nenhum lugar após falha ou durante loading.
+
+Não renderize nada que desmonte o listener antes de terminar o loading.
+
+Roteamento
+
+Garanta que o <ProtectedRoute> envolve /profile e que o <AuthGate> (se existir) apenas aguarda o loading sem forçar redirects prematuros.
+
+Teste de aceitação (implemente e valide)
+
+Com o domínio do Replit adicionado aos Authorized domains:
+
+Clique “Entrar com Google” → a popup autentica → ao fechar, o app fica logado, redireciona para /profile e exibe o e‑mail.
+
+Dê reload na página: o usuário continua logado (persistência ok).
+
+Se o Google Sign‑In falhar, exibir o erro no console e não redirecionar para /login automaticamente.
+
+Entregáveis
+
+Ajustes de código (pode aplicar patches nos arquivos existentes).
+
+Lista dos domínios adicionados em Authorized domains.
+
+Confirmação do fluxo passando nos testes de aceitação acima.
+
+Observações úteis
+
+Muitos “volta para /login” após popup vêm de: (a) domínio não autorizado no Firebase, (b) ausência de browserLocalPersistence, (c) ProtectedRoute redirecionando antes de loading=false. Corrija os três.
+
+Replit muda a URL do preview; use o domínio exato atual. Se trocar, adicione o novo domínio nos Authorized domains.
+
