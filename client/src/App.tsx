@@ -8,6 +8,7 @@ import AuthGate from "./components/AuthGate";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Header from "./components/Header";
 import BottomTabs from "./components/BottomTabs";
+import { ThemeProvider } from "./theme/ThemeProvider";
 
 import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
@@ -37,16 +38,18 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <AuthGate>
-          <div className="min-h-screen flex flex-col bg-gray-50">
-            <Header />
-            <main className="flex-1 pb-20">
-              <Router />
-            </main>
-            <BottomTabs />
-          </div>
-          <Toaster />
-        </AuthGate>
+        <ThemeProvider>
+          <AuthGate>
+            <div className="min-h-screen flex flex-col bg-gray-50 dark:bg-neutral-900 transition-colors">
+              <Header />
+              <main className="flex-1 pb-20">
+                <Router />
+              </main>
+              <BottomTabs />
+            </div>
+            <Toaster />
+          </AuthGate>
+        </ThemeProvider>
       </TooltipProvider>
     </QueryClientProvider>
   );
