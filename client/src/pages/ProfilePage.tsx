@@ -130,7 +130,23 @@ export default function ProfilePage() {
     }
   };
 
-  const formatDate = (date: Date) => {
+  const formatDate = (timestamp: any) => {
+    if (!timestamp) return "N/A";
+    
+    let date: Date;
+    if (timestamp.toDate && typeof timestamp.toDate === 'function') {
+      // Firestore Timestamp
+      date = timestamp.toDate();
+    } else if (timestamp instanceof Date) {
+      // Already a Date object
+      date = timestamp;
+    } else if (typeof timestamp === 'string' || typeof timestamp === 'number') {
+      // String or number timestamp
+      date = new Date(timestamp);
+    } else {
+      return "N/A";
+    }
+    
     return date.toLocaleDateString("en-US", {
       year: "numeric",
       month: "long",
@@ -270,13 +286,13 @@ export default function ProfilePage() {
           <div className="flex items-center justify-between text-sm">
             <span className="text-gray-600">Member since</span>
             <span className="text-gray-900 font-medium" data-testid="text-member-since">
-              {userDoc?.createdAt ? formatDate(userDoc.createdAt) : "N/A"}
+              {formatDate(userDoc?.createdAt)}
             </span>
           </div>
           <div className="flex items-center justify-between text-sm mt-2">
             <span className="text-gray-600">Last updated</span>
             <span className="text-gray-900 font-medium" data-testid="text-last-updated">
-              {userDoc?.updatedAt ? formatDate(userDoc.updatedAt) : "N/A"}
+              {formatDate(userDoc?.updatedAt)}
             </span>
           </div>
         </div>
