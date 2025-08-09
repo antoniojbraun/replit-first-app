@@ -31,6 +31,5 @@ export const errorMessages = {
   'auth/invalid-credential': 'E-mail ou senha incorretos.',
   'auth/too-many-requests': 'Muitas tentativas. Tente novamente mais tarde.',
   'auth/weak-password': 'A senha deve ter pelo menos 6 caracteres.',
-  'auth/email-already-in-use': 'Este e-mail já está sendo usado.',
-  'auth/requires-recent-login': 'Por favor, saia da conta e entre novamente, depois tente alterar sua senha.'
+  'auth/email-already-in-use': 'Este e-mail já está sendo usado.'
 };

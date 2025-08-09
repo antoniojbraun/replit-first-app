@@ -4,8 +4,8 @@
  * Script para executar testes rápidos durante desenvolvimento
  */
 
-const { spawn } = require('child_process');
-const path = require('path');
+import { spawn } from 'child_process';
+import path from 'path';
 
 const testType = process.argv[2] || 'unit';
 const testPattern = process.argv[3];

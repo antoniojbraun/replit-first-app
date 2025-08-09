@@ -4,7 +4,7 @@
  * Demo script para mostrar execução dos testes implementados
  */
 
-const { spawn } = require('child_process');
+import { spawn } from 'child_process';
 
 console.log('🧪 DEMO: Execução dos Testes Implementados');
 console.log('==========================================');

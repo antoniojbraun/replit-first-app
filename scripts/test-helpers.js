@@ -2,8 +2,8 @@
  * Helper script para executar testes com Firebase Emulators
  */
 
-const { spawn } = require('child_process');
-const waitOn = require('wait-on');
+import { spawn } from 'child_process';
+import waitOn from 'wait-on';
 
 async function startEmulators() {
   console.log('🔥 Iniciando Firebase Emulators...');
@@ -61,12 +61,12 @@ async function runTests(testType = 'unit') {
 }
 
 // CLI interface
-if (require.main === module) {
+if (import.meta.url === `file://${process.argv[1]}`) {
   const testType = process.argv[2] || 'unit';
   runTests(testType);
 }
 
-module.exports = {
+export {
   startEmulators,
   runTests
 };
