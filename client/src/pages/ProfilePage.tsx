@@ -148,39 +148,34 @@ export default function ProfilePage() {
   const displayName = userDoc?.name || user.displayName || user.email?.charAt(0).toUpperCase() || "U";
 
   return (
-    <div className="p-6 min-h-screen bg-gray-50 dark:bg-neutral-900 transition-colors">
+    <div className="p-6 min-h-screen bg-[rgb(var(--bg))] transition-colors">
       <div className="max-w-md mx-auto space-y-6">
         {/* Profile Header */}
         <div className="text-center">
-          <div className="w-20 h-20 bg-gradient-to-br from-primary to-primary/80 rounded-full mx-auto mb-4 flex items-center justify-center">
+          <div className="w-20 h-20 bg-gradient-to-br from-[rgb(var(--brand))] to-[rgb(var(--brand))]/80 rounded-full mx-auto mb-4 flex items-center justify-center">
             <span className="text-2xl font-semibold text-white" data-testid="profile-avatar">
               {displayName.charAt(0)}
             </span>
           </div>
-          <h1 className="text-2xl font-semibold text-gray-900 dark:text-neutral-100">{t.profileTitle}</h1>
-          <p className="text-gray-600 dark:text-neutral-400">Gerencie suas informações da conta</p>
+          <h1 className="text-2xl font-semibold text-[rgb(var(--text))]">{t.profileTitle}</h1>
+          <p className="text-[rgb(var(--text-muted))]">Gerencie suas informações da conta</p>
         </div>
 
         {/* Profile Information */}
-        <div className="bg-white dark:bg-neutral-800 rounded-xl border border-gray-200 dark:border-neutral-700 p-6">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-neutral-100 mb-4">Informações pessoais</h2>
+        <div className="bg-[rgb(var(--card-bg))] rounded-xl border border-[rgb(var(--border-color))] p-6">
+          <h2 className="text-lg font-semibold text-[rgb(var(--text))] mb-4">Informações pessoais</h2>
           
           <form onSubmit={handleUpdateProfile} className="space-y-4">
-            {/* Email (readonly) */}
-            <div>
-              <label className="block text-sm font-medium text-[rgb(var(--text))] mb-2">Email</label>
-              <div className="relative">
-                <input
-                  type="email"
-                  value={user.email || ""}
-                  className="form-input px-4 py-3 pl-12"
-                  readOnly
-                  data-testid="input-profile-email"
-                />
-                <Mail className="w-5 h-5 text-[rgb(var(--text-muted))] absolute left-4 top-1/2 transform -translate-y-1/2" />
-              </div>
-              <p className="text-xs text-[rgb(var(--text-muted))] mt-1">O e-mail não pode ser alterado</p>
-            </div>
+            <FormInput
+              label="Email"
+              type="email"
+              value={user.email || ""}
+              readOnly
+              placeholder="seu@email.com"
+              iconLeft={<Mail className="h-5 w-5" />}
+              data-testid="input-profile-email"
+            />
+            <p className="text-xs text-[rgb(var(--text-muted))] -mt-1">O e-mail não pode ser alterado</p>
 
             <FormInput
               label="Nome completo"
@@ -212,8 +207,8 @@ export default function ProfilePage() {
         </div>
 
         {/* Security Settings */}
-        <div className="bg-white dark:bg-neutral-800 rounded-xl border border-gray-200 dark:border-neutral-700 p-6">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-neutral-100 mb-4">Segurança</h2>
+        <div className="bg-[rgb(var(--card-bg))] rounded-xl border border-[rgb(var(--border-color))] p-6">
+          <h2 className="text-lg font-semibold text-[rgb(var(--text))] mb-4">Segurança</h2>
           
           <form onSubmit={handleChangePassword} className="space-y-4">
             <FormInput
@@ -250,32 +245,32 @@ export default function ProfilePage() {
         </div>
 
         {/* Appearance Section */}
-        <div className="bg-white dark:bg-neutral-800 rounded-xl border border-gray-200 dark:border-neutral-700 p-6">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-neutral-100 mb-2">
+        <div className="bg-[rgb(var(--card-bg))] rounded-xl border border-[rgb(var(--border-color))] p-6">
+          <h2 className="text-lg font-semibold text-[rgb(var(--text))] mb-2">
             {t.appearanceTitle}
           </h2>
-          <p className="text-sm text-gray-600 dark:text-neutral-300 mb-4">
+          <p className="text-sm text-[rgb(var(--text-muted))] mb-4">
             {t.appearanceDesc}
           </p>
           
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
               {theme === 'dark' ? (
-                <Moon className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+                <Moon className="w-5 h-5 text-[rgb(var(--brand))]" />
               ) : (
                 <Sun className="w-5 h-5 text-amber-500" />
               )}
-              <span className="text-sm font-medium text-gray-800 dark:text-neutral-200">
+              <span className="text-sm font-medium text-[rgb(var(--text))]">
                 {t.appearanceDarkMode}
               </span>
             </div>
             
             <button
               type="button"
-              className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:focus:ring-offset-neutral-800 ${
+              className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[rgb(var(--brand))] focus:ring-offset-2 focus:ring-offset-[rgb(var(--card-bg))] ${
                 theme === 'dark'
-                  ? 'bg-indigo-600'
-                  : 'bg-gray-300 dark:bg-neutral-600'
+                  ? 'bg-[rgb(var(--brand))]'
+                  : 'bg-[rgb(var(--border-color))]'
               }`}
               role="switch"
               aria-checked={theme === 'dark'}

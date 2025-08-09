@@ -1,0 +1,176 @@
+Contexto
+
+Stack: React + Vite + TypeScript + Tailwind (darkMode: 'class'), ThemeProvider já implementado.
+
+Na página de Perfil, o campo de e‑mail (desabilitado) em Dark Mode ficou com fundo e ícone pouco legíveis e borda/foco inconsistentes com os demais inputs.
+
+Objetivo
+Padronizar inputs desabilitados e read‑only para Dark Mode:
+fundo, borda, texto, placeholder e ícones embutidos (ex.: ícone de e‑mail dentro do input) devem seguir os tokens de cor do tema e ter contraste AA.
+
+Tarefas (aplicar patch)
+1) Tokens (CSS vars) – garantir
+No seu src/styles/index.css (ou global), já temos algo assim — confirme/ajuste tons:
+
+css
+Copiar
+Editar
+:root{
+  --bg: 255 255 255;
+  --card: 255 255 255;
+  --muted: 245 245 245;
+  --text: 23 23 23;
+  --text-muted: 82 82 82;
+  --border: 229 231 235;
+  --brand: 59 130 246;
+}
+.dark{
+  --bg: 15 15 18;
+  --card: 24 24 27;
+  --muted: 31 31 36;     /* fundo de input */
+  --text: 245 246 248;
+  --text-muted: 160 160 170;
+  --border: 46 46 51;
+  --brand: 59 130 246;
+}
+2) Base global para inputs (incluindo estados disabled/read‑only)
+Em @layer base do mesmo CSS, substituir/ajustar blocos para cobrir disabled/read‑only e ícones:
+
+css
+Copiar
+Editar
+@layer base {
+  :root { color-scheme: light; }
+  .dark { color-scheme: dark; }
+
+  /* Base de todos os inputs/select/textarea */
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    @apply form-input w-full rounded-xl
+           bg-[rgb(var(--muted))] text-[rgb(var(--text))]
+           border border-[rgb(var(--border))]
+           placeholder:text-[rgb(var(--text-muted))]
+           transition-colors duration-150
+           focus:outline-none focus:ring-2 focus:ring-[rgb(var(--brand))] focus:border-[rgb(var(--brand))];
+  }
+
+  /* Hover sutil */
+  input:not([type="checkbox"]):not([type="radio"]):hover,
+  select:hover, textarea:hover {
+    @apply border-[rgb(var(--brand))]/40;
+  }
+
+  /* DESABILITADO / READ-ONLY – corrigir contraste no Dark */
+  input:disabled, select:disabled, textarea:disabled,
+  input[readonly], textarea[readonly] {
+    @apply cursor-not-allowed;
+    background-color: rgb(var(--muted)) !important; /* mantém base escura */
+    color: rgb(var(--text)) !important;             /* texto claro e legível */
+    border-color: rgb(var(--border)) !important;
+    opacity: 1 !important;                          /* não esmaecer demais */
+  }
+  /* Placeholder em disabled/read-only mais discreto, porém legível */
+  input:disabled::placeholder, input[readonly]::placeholder,
+  textarea:disabled::placeholder, textarea[readonly]::placeholder {
+    color: rgb(var(--text-muted)) !important;
+    opacity: .9;
+  }
+
+  /* Estado de erro opcional */
+  .is-invalid > input,
+  input.is-invalid, select.is-invalid, textarea.is-invalid {
+    @apply border-red-500 focus:ring-red-500 focus:border-red-500;
+  }
+
+  /* ÍCONES EMBUTIDOS (prefix/sufix): cor herda currentColor */
+  .field-icon { color: rgb(var(--text)); }                 /* light & dark */
+  .field:has(input:disabled) .field-icon,
+  .field:has(input[readonly]) .field-icon {
+    color: rgb(var(--text-muted));                         /* ícone mais sutil */
+  }
+}
+3) Componente de input com ícone (patch)
+Padronize seus campos com wrapper .field e ícone .field-icon:
+
+tsx
+Copiar
+Editar
+// components/FormInput.tsx (resumo)
+type Props = React.InputHTMLAttributes<HTMLInputElement> & {
+  label?: string;
+  error?: string;
+  iconLeft?: React.ReactNode;
+};
+export default function FormInput({ label, error, iconLeft, className='', ...props }: Props) {
+  return (
+    <label className="block">
+      {label && <span className="mb-1 block text-sm text-[rgb(var(--text))]">{label}</span>}
+      <div className={`field relative`}>
+        {iconLeft && (
+          <span className="field-icon absolute inset-y-0 left-3 flex items-center pointer-events-none">
+            {iconLeft}
+          </span>
+        )}
+        <input
+          {...props}
+          className={[
+            'form-input pl-10',          // espaço pro ícone à esquerda
+            props.disabled || props.readOnly ? '' : 'hover:border-[rgb(var(--brand))]/40',
+            className,
+            error ? 'is-invalid' : ''
+          ].join(' ')}
+        />
+      </div>
+      {error && <span className="mt-1 block text-xs text-red-500">{error}</span>}
+    </label>
+  );
+}
+Dica: Ícone SVG deve usar fill="currentColor" ou stroke="currentColor" para herdar a cor certinha.
+
+4) Campo de e‑mail desabilitado no Perfil
+Garantir que está disabled (ou readOnly) e usa o componente acima.
+
+Exemplo de uso:
+
+tsx
+Copiar
+Editar
+<FormInput
+  label="E-mail"
+  value={user.email}
+  disabled
+  placeholder="email@dominio.com"
+  iconLeft={<MailIcon className="h-5 w-5" />}
+/>
+<p className="mt-1 text-xs text-[rgb(var(--text-muted))]">O e‑mail não pode ser alterado</p>
+5) Remover classes “duras” que quebram o dark
+Procurar por bg-white, text-black, placeholder-gray-400 etc. em inputs do Perfil/Login/Signup e trocar por tokens ou utilitários base já aplicados.
+
+6) Testes rápidos (Vitest/RTL – opcional mas recomendado)
+Renderizar ProfilePage em dark → input disabled deve ter:
+
+background-color: rgb(var(--muted))
+
+color: rgb(var(--text))
+
+ícone .field-icon com color: rgb(var(--text-muted))
+
+Placeholder legível (text-muted) e sem perda de contraste.
+
+Critérios de Aceite
+✅ Em Dark Mode, todos inputs (incluindo desabilitados e read‑only) usam fundo escuro coerente, borda e texto com contraste adequado.
+
+✅ Ícones embutidos ficam legíveis e harmonizados (herdam currentColor), com tom mais sutil em disabled/read‑only.
+
+✅ Placeholder e help text seguem text-muted (legíveis, sem estourar contraste).
+
+✅ Nenhum input permanece com fundo claro em dark; nada de bg-white “perdido”.
+
+✅ O campo de e‑mail (desabilitado) na página de Perfil fica consistente com os demais controles.
+
+Observações
+Se algum navegador insistir em estilizar controles nativos (autofill, date), aplicar ajustes específicos como já fizemos no prompt anterior.
+
+Se a logo/ícones forem bitmaps, não use invert global; prefira a estratégia do wrapper/“chip” para manter a identidade visual.
+

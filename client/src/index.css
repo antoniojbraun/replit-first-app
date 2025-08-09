@@ -101,10 +101,20 @@
     @apply border-[rgb(var(--brand))]/40;
   }
 
-  /* Disabled / Readonly */
+  /* DESABILITADO / READ-ONLY – corrigir contraste no Dark */
   input:disabled, select:disabled, textarea:disabled,
   input[readonly], textarea[readonly] {
-    @apply opacity-70 cursor-not-allowed bg-[rgb(var(--muted-bg))];
+    @apply cursor-not-allowed;
+    background-color: rgb(var(--muted-bg)) !important; /* mantém base escura */
+    color: rgb(var(--text)) !important;             /* texto claro e legível */
+    border-color: rgb(var(--border-color)) !important;
+    opacity: 1 !important;                          /* não esmaecer demais */
+  }
+  /* Placeholder em disabled/read-only mais discreto, porém legível */
+  input:disabled::placeholder, input[readonly]::placeholder,
+  textarea:disabled::placeholder, textarea[readonly]::placeholder {
+    color: rgb(var(--text-muted)) !important;
+    opacity: .9;
   }
 
   /* Erro (adicione a classe .is-invalid no wrapper ou no input) */
@@ -139,6 +149,18 @@
   /* Checkbox/Radio com brand color */
   input[type="checkbox"], input[type="radio"] {
     @apply form-checkbox text-[rgb(var(--brand))] focus:ring-[rgb(var(--brand))] focus:ring-offset-0 rounded;
+  }
+
+  /* ÍCONES EMBUTIDOS (prefix/sufix): cor herda currentColor */
+  .field-icon { 
+    color: rgb(var(--text-muted)); 
+  }
+  .field:has(input:disabled) .field-icon,
+  .field:has(input[readonly]) .field-icon {
+    color: rgb(var(--text-muted));
+  }
+  .field:has(input:focus) .field-icon {
+    color: rgb(var(--brand));
   }
 }
 

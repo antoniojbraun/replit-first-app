@@ -4,10 +4,11 @@ import { cn } from "@/lib/utils";
 interface FormInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   error?: string;
+  iconLeft?: React.ReactNode;
 }
 
 const FormInput = forwardRef<HTMLInputElement, FormInputProps>(
-  ({ label, error, className = "", id, ...props }, ref) => {
+  ({ label, error, iconLeft, className = "", id, ...props }, ref) => {
     const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, "-") : undefined);
 
     return (
@@ -17,16 +18,24 @@ const FormInput = forwardRef<HTMLInputElement, FormInputProps>(
             {label}
           </label>
         )}
-        <input
-          id={inputId}
-          ref={ref}
-          className={cn(
-            "form-input px-4 py-3", // classe base vem do @layer
-            error && "is-invalid",
-            className
+        <div className="field relative">
+          {iconLeft && (
+            <span className="field-icon absolute inset-y-0 left-3 flex items-center pointer-events-none">
+              {iconLeft}
+            </span>
           )}
-          {...props}
-        />
+          <input
+            id={inputId}
+            ref={ref}
+            className={cn(
+              "form-input",
+              iconLeft ? "pl-10 pr-4 py-3" : "px-4 py-3", // espaço pro ícone à esquerda
+              error && "is-invalid",
+              className
+            )}
+            {...props}
+          />
+        </div>
         {error && (
           <p className="text-sm text-red-500" data-testid={`error-${inputId}`}>
             {error}
