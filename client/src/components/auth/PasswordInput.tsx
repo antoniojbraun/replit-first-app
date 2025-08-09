@@ -1,5 +1,5 @@
 import { forwardRef, useState } from "react";
-import { Lock, Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 
 interface PasswordInputProps {
   value: string;
@@ -27,7 +27,6 @@ const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
           {label}
         </label>
         <div className="relative">
-          <Lock className="absolute left-3 top-3 h-5 w-5 text-[rgb(var(--text-muted))]" />
           <input
             ref={ref}
             id={inputId}
@@ -38,7 +37,7 @@ const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
             disabled={disabled}
             aria-invalid={!!error}
             aria-describedby={error ? errorId : undefined}
-            className={`form-input pl-10 pr-12 py-3 ${error ? 'is-invalid' : ''}`}
+            className={`form-input pl-4 pr-12 py-3 ${error ? 'is-invalid' : ''}`}
             placeholder={placeholder}
             data-testid="input-password"
           />

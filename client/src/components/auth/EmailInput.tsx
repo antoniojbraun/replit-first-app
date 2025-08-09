@@ -1,5 +1,4 @@
 import { forwardRef } from "react";
-import { Mail } from "lucide-react";
 
 interface EmailInputProps {
   value: string;
@@ -22,24 +21,21 @@ const EmailInput = forwardRef<HTMLInputElement, EmailInputProps>(
         >
           {label}
         </label>
-        <div className="relative">
-          <Mail className="absolute left-3 top-3 h-5 w-5 text-[rgb(var(--text-muted))]" />
-          <input
-            ref={ref}
-            id={inputId}
-            type="email"
-            autoComplete="email"
-            inputMode="email"
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            disabled={disabled}
-            aria-invalid={!!error}
-            aria-describedby={error ? errorId : undefined}
-            className={`form-input pl-10 pr-4 py-3 ${error ? 'is-invalid' : ''}`}
-            placeholder="seu@email.com"
-            data-testid="input-email"
-          />
-        </div>
+        <input
+          ref={ref}
+          id={inputId}
+          type="email"
+          autoComplete="email"
+          inputMode="email"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          disabled={disabled}
+          aria-invalid={!!error}
+          aria-describedby={error ? errorId : undefined}
+          className={`form-input px-4 py-3 ${error ? 'is-invalid' : ''}`}
+          placeholder="seu@email.com"
+          data-testid="input-email"
+        />
         {error && (
           <p id={errorId} className="mt-2 text-sm text-red-600 dark:text-red-400" role="alert">
             {error}
