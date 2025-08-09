@@ -63,18 +63,29 @@ export async function signInWithGoogle() {
 }
 
 export async function handleGoogleRedirect() {
-  const result = await getRedirectResult(auth);
-  if (result) {
-    const user = result.user;
-    // Create or update user document in Firestore
-    await createOrMergeUser(user.uid, {
-      uid: user.uid,
-      email: user.email!,
-      name: user.displayName || "",
-      phone: ""
-    });
-    
-    return user;
+  try {
+    console.log("Checking for Google redirect result...");
+    const result = await getRedirectResult(auth);
+    if (result) {
+      console.log("Google redirect result found:", result.user.email);
+      const user = result.user;
+      
+      // Create or update user document in Firestore
+      await createOrMergeUser(user.uid, {
+        uid: user.uid,
+        email: user.email!,
+        name: user.displayName || "",
+        phone: ""
+      });
+      
+      console.log("User document created/updated successfully");
+      return user;
+    } else {
+      console.log("No redirect result found");
+    }
+  } catch (error) {
+    console.error("Error handling Google redirect:", error);
+    throw error;
   }
   return null;
 }

@@ -8,15 +8,32 @@ export function useAuth() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Handle Google redirect on app load
-    handleGoogleRedirect().catch(console.error);
+    let mounted = true;
     
+    // Handle Google redirect first
+    const handleRedirectAndAuth = async () => {
+      try {
+        await handleGoogleRedirect();
+      } catch (error) {
+        console.error("Redirect handling error:", error);
+      }
+    };
+    
+    handleRedirectAndAuth();
+    
+    // Set up auth state listener
     const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setUser(user);
-      setLoading(false);
+      if (mounted) {
+        console.log("Auth state changed:", user ? "User logged in" : "No user");
+        setUser(user);
+        setLoading(false);
+      }
     });
 
-    return unsubscribe;
+    return () => {
+      mounted = false;
+      unsubscribe();
+    };
   }, []);
 
   return { user, loading };
