@@ -54,7 +54,6 @@ export default function ProfilePage() {
 
       toast({
         title: t.profileSaved,
-        description: t.profileSaved,
       });
     } catch (error: any) {
       console.error("Profile update error:", error);
