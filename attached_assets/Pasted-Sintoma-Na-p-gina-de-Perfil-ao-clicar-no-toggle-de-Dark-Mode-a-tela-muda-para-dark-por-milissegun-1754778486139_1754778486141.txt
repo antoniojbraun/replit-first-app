@@ -1,0 +1,186 @@
+Sintoma
+
+Na página de Perfil, ao clicar no toggle de Dark Mode, a tela muda para dark por milissegundos e logo volta para light.
+
+Visualmente o toggle não permanece alternado.
+
+Suspeitas principais (verificar e corrigir)
+
+Duas fontes de verdade brigando:
+
+localStorage aplica um tema e, logo depois, uma leitura do Firestore (ou prefers-color-scheme) sobrepõe e volta para o anterior.
+
+Efeitos duplicados no React StrictMode em dev (efeitos useEffect rodando duas vezes).
+
+Dois ThemeProviders montados ao mesmo tempo.
+
+darkMode do Tailwind configurado como 'media' ao invés de 'class'.
+
+Classe dark sendo aplicada/retirada em mais de um lugar (ex.: componente além do provider).
+
+Switch desacoplado do estado (usa data-* sem ler theme real).
+
+Leitura assíncrona do Firestore sobrescrevendo a escolha do usuário depois do clique (corrida).
+
+O que fazer (passo a passo objetivo)
+1) Auditoria breve
+Confirmar um único ThemeProvider na árvore.
+
+Em tailwind.config.js, garantir darkMode: 'class'.
+
+Confirmar que apenas o ThemeProvider altera document.documentElement.classList.
+
+Logar na montagem e no clique:
+
+ts
+Copiar
+Editar
+console.log('[Theme] mount'); 
+console.log('[Theme] load from localStorage:', localStorage.getItem('theme')); 
+console.log('[Theme] load from Firestore:', srvTheme);
+console.log('[Theme] user toggled ->', nextTheme);
+Ver se algum useEffect está rodando duas vezes (StrictMode). Se sim, proteger com flag.
+
+2) Corrigir fonte de verdade e ordem de prioridade
+Regra: Usuário manda.
+
+Inicialização:
+
+Carregar do localStorage (rápido → UX imediata).
+
+Se logado e Firestore tiver theme válido ('light' | 'dark'), usar uma única vez para substituir o local (mas somente antes da primeira interação do usuário).
+
+Depois que o usuário clicar no toggle, nunca mais aplicar a leitura do servidor por cima daquela sessão.
+
+Escrever no Firestore com debounce (200ms+), sem ler de volta imediatamente.
+
+3) Aplicar patch no ThemeProvider (trocar a lógica se necessário)
+Use uma lógica similar a esta (ajuste nomes pra seu projeto):
+
+ts
+Copiar
+Editar
+// ThemeProvider.tsx (ESM/TS)
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { auth, db } from '../services/firebase';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+
+type Theme = 'light' | 'dark';
+type Ctx = { theme: Theme; setTheme: (t: Theme) => void; toggleTheme: () => void };
+
+const ThemeCtx = createContext<Ctx | null>(null);
+
+export function ThemeProvider({ children }: { children: React.ReactNode }) {
+  // 1) Fonte imediata: localStorage
+  const [theme, setThemeState] = useState<Theme>(() => (localStorage.getItem('theme') as Theme) || 'light');
+
+  // Flags para evitar corrida e StrictMode duplicado
+  const serverAppliedRef = useRef(false);     // já aplicou valor do servidor nesta sessão?
+  const userOverrodeRef = useRef(false);      // usuário já clicou no toggle?
+  const didMountRef = useRef(false);          // previne efeitos duplicados em dev
+
+  // 2) Aplica classe no <html> e persiste local
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'dark') root.classList.add('dark'); else root.classList.remove('dark');
+    localStorage.setItem('theme', theme);
+  }, [theme]);
+
+  // 3) Ler do Firestore UMA ÚNICA VEZ, somente se usuário NÃO interagiu
+  useEffect(() => {
+    if (didMountRef.current) return; // evita duplicação do StrictMode
+    didMountRef.current = true;
+
+    const u = auth.currentUser;
+    if (!u) return; // sem usuário, fica só no localStorage
+
+    (async () => {
+      try {
+        const snap = await getDoc(doc(db, 'users', u.uid));
+        const srv = snap.exists() ? (snap.data() as any).theme : null;
+        if (!userOverrodeRef.current && (srv === 'light' || srv === 'dark')) {
+          setThemeState(srv);
+          serverAppliedRef.current = true;
+          console.log('[Theme] applied from server:', srv);
+        }
+      } catch (e) {
+        console.warn('[Theme] failed to load from server', e);
+      }
+    })();
+  }, []);
+
+  // 4) Gravar no Firestore com debounce APÓS mudança do tema (se logado)
+  useEffect(() => {
+    const u = auth.currentUser;
+    if (!u) return;
+    const t = setTimeout(async () => {
+      try {
+        await setDoc(doc(db, 'users', u.uid), { theme }, { merge: true });
+      } catch (e) {
+        console.warn('[Theme] failed to persist on server', e);
+      }
+    }, 250);
+    return () => clearTimeout(t);
+  }, [theme]);
+
+  const setTheme = (t: Theme) => {
+    userOverrodeRef.current = true;
+    setThemeState(t);
+  };
+  const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark');
+
+  return <ThemeCtx.Provider value={{ theme, setTheme, toggleTheme }}>{children}</ThemeCtx.Provider>;
+}
+
+export function useTheme() {
+  const ctx = useContext(ThemeCtx);
+  if (!ctx) throw new Error('useTheme must be used within ThemeProvider');
+  return ctx;
+}
+Importante
+
+Não use onSnapshot para o tema. Uma leitura getDoc única no mount é suficiente, evitando “pisca” por atualizações do servidor.
+
+Não aplique prefers-color-scheme se estiver usando darkMode: 'class' (ou, se aplicar, que seja só como default antes do Provider montar).
+
+O switch na UI deve usar aria-checked={theme==='dark'} e onClick={toggleTheme}. Remover qualquer “estado paralelo” (ex.: data-on) que possa divergir.
+
+4) Conferir a UI do Toggle (ProfilePage)
+Vincular o estado diretamente ao theme:
+
+tsx
+Copiar
+Editar
+<button
+  role="switch"
+  aria-checked={theme === 'dark'}
+  onClick={toggleTheme}
+  className={`... ${theme === 'dark' ? 'bg-indigo-600' : 'bg-neutral-300'}`}
+>
+  <span className={`${theme === 'dark' ? 'translate-x-6' : 'translate-x-1'}`} />
+</button>
+5) Testes mínimos para não regressar (Vitest + RTL)
+Toggle mantém tema após clique (não volta).
+
+Classe dark aplicada no <html> após clique.
+
+Sem usuário: não chama setDoc.
+
+Com usuário: chama setDoc após debounce (use fake timers).
+
+Servidor: valor do Firestore só aplica antes da primeira interação do usuário (simule clique e confirme que uma leitura tardia não sobrescreve).
+
+Critérios de Aceite
+✅ Clicar no toggle não causa “pisca” nem volta: o tema permanece.
+
+✅ document.documentElement reflete a classe dark corretamente.
+
+✅ Apenas um ThemeProvider altera a classe.
+
+✅ darkMode: 'class' no Tailwind.
+
+✅ Valor do Firestore não sobrescreve após interação do usuário.
+
+✅ Testes passam (debounce, persistência, a11y do switch).
+
+Se algum ponto falhar, aplique os patches acima até passar nos critérios.

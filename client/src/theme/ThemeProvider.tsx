@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import { auth, db } from '../services/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { useAuth } from '../hooks/useAuth';
@@ -15,13 +15,20 @@ const ThemeContext = createContext<ThemeContextType | null>(null);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
+  
+  // 1) Fonte imediata: localStorage
   const [theme, setThemeState] = useState<Theme>(() => {
-    // Inicializar com valor do localStorage ou 'light' como fallback
     const stored = localStorage.getItem('theme') as Theme;
+    console.log('[Theme] load from localStorage:', stored);
     return stored === 'dark' || stored === 'light' ? stored : 'light';
   });
 
-  // Aplicar classe no document.documentElement
+  // Flags para evitar corrida e StrictMode duplicado
+  const serverAppliedRef = useRef(false);     // já aplicou valor do servidor nesta sessão?
+  const userOverrodeRef = useRef(false);      // usuário já clicou no toggle?
+  const didMountRef = useRef(false);          // previne efeitos duplicados em dev
+
+  // 2) Aplica classe no <html> e persiste local
   useEffect(() => {
     const root = document.documentElement;
     if (theme === 'dark') {
@@ -30,54 +37,61 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       root.classList.remove('dark');
     }
     localStorage.setItem('theme', theme);
+    console.log('[Theme] applied to DOM and localStorage:', theme);
   }, [theme]);
 
-  // Carregar preferência do Firestore quando usuário estiver autenticado
+  // 3) Ler do Firestore UMA ÚNICA VEZ, somente se usuário NÃO interagiu
   useEffect(() => {
-    if (!user?.uid) return;
+    if (didMountRef.current) return; // evita duplicação do StrictMode
+    didMountRef.current = true;
 
-    const loadUserTheme = async () => {
+    const u = user;
+    if (!u?.uid) return; // sem usuário, fica só no localStorage
+
+    (async () => {
       try {
-        const userDoc = await getDoc(doc(db, 'users', user.uid));
-        if (userDoc.exists()) {
-          const userData = userDoc.data();
-          const serverTheme = userData.theme;
-          
-          // Se existe tema no servidor e é diferente do local, usar o do servidor
-          if ((serverTheme === 'light' || serverTheme === 'dark') && serverTheme !== theme) {
-            setThemeState(serverTheme);
-          }
+        const snap = await getDoc(doc(db, 'users', u.uid));
+        const srv = snap.exists() ? (snap.data() as any).theme : null;
+        console.log('[Theme] load from Firestore:', srv);
+        
+        if (!userOverrodeRef.current && (srv === 'light' || srv === 'dark')) {
+          setThemeState(srv);
+          serverAppliedRef.current = true;
+          console.log('[Theme] applied from server:', srv);
         }
-      } catch (error) {
-        console.error('Erro ao carregar tema do usuário:', error);
+      } catch (e) {
+        console.warn('[Theme] failed to load from server', e);
       }
-    };
+    })();
+  }, [user?.uid]);
 
-    loadUserTheme();
-  }, [user?.uid, theme]);
-
-  // Salvar no Firestore quando tema mudar (com debounce)
+  // 4) Gravar no Firestore com debounce APÓS mudança do tema (se logado)
   useEffect(() => {
-    if (!user?.uid) return;
-
-    const saveTimer = setTimeout(async () => {
+    const u = user;
+    if (!u?.uid) return;
+    
+    const t = setTimeout(async () => {
       try {
-        await setDoc(doc(db, 'users', user.uid), { theme }, { merge: true });
-        console.log('[ThemeProvider] Tema salvo no Firestore:', theme);
-      } catch (error) {
-        console.error('Erro ao salvar tema no Firestore:', error);
+        await setDoc(doc(db, 'users', u.uid), { theme }, { merge: true });
+        console.log('[Theme] saved to Firestore:', theme);
+      } catch (e) {
+        console.warn('[Theme] failed to persist on server', e);
       }
-    }, 300); // Debounce de 300ms
-
-    return () => clearTimeout(saveTimer);
+    }, 250);
+    return () => clearTimeout(t);
   }, [theme, user?.uid]);
 
-  const setTheme = (newTheme: Theme) => {
-    setThemeState(newTheme);
+  const setTheme = (t: Theme) => {
+    userOverrodeRef.current = true;
+    console.log('[Theme] user set theme:', t);
+    setThemeState(t);
   };
 
   const toggleTheme = () => {
-    setThemeState(prev => prev === 'dark' ? 'light' : 'dark');
+    const nextTheme = theme === 'dark' ? 'light' : 'dark';
+    userOverrodeRef.current = true;
+    console.log('[Theme] user toggled ->', nextTheme);
+    setThemeState(nextTheme);
   };
 
   const contextValue: ThemeContextType = {
