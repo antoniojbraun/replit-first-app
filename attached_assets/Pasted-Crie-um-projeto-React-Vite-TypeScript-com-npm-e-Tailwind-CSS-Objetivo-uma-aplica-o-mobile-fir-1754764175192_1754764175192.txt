@@ -1,0 +1,210 @@
+Crie um projeto React + Vite + TypeScript com npm e Tailwind CSS. Objetivo: uma aplicação mobile‑first com bottom tabs e Firebase (Auth + Firestore), contendo fluxos de cadastro, login, logout, recuperação/troca de senha, e uma tela de perfil para ver e atualizar dados do usuário (nome e telefone) e ver o e‑mail usado no cadastro.
+
+Requisitos funcionais
+
+Auth com Firebase
+Cadastro com e‑mail e senha.
+Login com e‑mail e senha.
+Login com Google (signInWithPopup)
+Logout.
+Esqueci minha senha (link de reset via e‑mail).
+Alterar senha estando logado.
+
+Perfil
+Exibir o e‑mail do usuário autenticado (somente leitura).
+Form para nome e telefone, salvos no Firestore.
+Salvar/atualizar displayName no Auth quando nome for alterado.
+Permitir alteração de campos: nome, senha e telefone.
+Dados adicionais (nome, telefone) devem ser armazenados no firestore com com email e ID pode ser o mesmo do firebase auth
+
+Layout
+Mobile‑first com bottom tabs fixas (tipo app nativo).
+Mesmo layout deve funcionar bem tanto mobile quanto em desktop (as tabs continuam embaixo).
+Tabs: Home, Perfil (autenticada) e Ajuda (pública).
+Criar um Header com Menu de Usuário (avatar) e um dropdown com a opção de logout 
+Estrutura de layout fluida, voltada para usuários não técnicos, ui/ux limpa e simples.
+
+Proteção de rotas
+Proteção das rotas (usuário só pode acessar as telas internas se estiver autenticado)
+Rotas autenticadas (/profile) protegidas; redirecionar para /login se não logado.
+Rotas públicas: /, /login, /signup, /help.
+
+Estado/Arquitetura
+Hooks simples para estado de auth (listener do Firebase).
+Firestore para documento de usuário em users/{uid} com campos:
+uid, email, name, phone, createdAt, updatedAt.
+
+Qualidade
+TypeScript.
+Tailwind configurado.
+Sem libs extras de UI; usar Tailwind.
+Sem Yarn (usar npm).
+Componentes e serviços bem separados.
+
+
+Estrutura de pastas (sugerida)
+css
+Copiar
+Editar
+src/
+  main.tsx
+  App.tsx
+  router.tsx
+  styles/index.css
+  components/
+    BottomTabs.tsx
+    AuthGate.tsx
+    ProtectedRoute.tsx
+    FormInput.tsx
+    Button.tsx
+  pages/
+    HomePage.tsx
+    HelpPage.tsx
+    LoginPage.tsx
+    SignupPage.tsx
+    ProfilePage.tsx
+  services/
+    firebase.ts
+    auth.ts
+    users.ts
+  hooks/
+    useAuth.ts
+    useUserDoc.ts
+env.example
+firebase.rules
+index.html
+Dependências
+firebase, react-router-dom
+tailwindcss postcss autoprefixer (dev)
+
+Tipos: já vêm com TS do template.
+
+Configuração do Firebase
+Criar src/services/firebase.ts lendo variáveis:
+
+VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN,
+VITE_FIREBASE_PROJECT_ID, VITE_FIREBASE_APP_ID.
+Exportar: auth, db.
+Não commitar chaves reais; criar .env baseado em env.example.
+
+Exemplo env.example
+ini
+Copiar
+Editar
+VITE_FIREBASE_API_KEY=your_key
+VITE_FIREBASE_AUTH_DOMAIN=your_domain
+VITE_FIREBASE_PROJECT_ID=your_project_id
+VITE_FIREBASE_APP_ID=your_app_id
+Serviços
+auth.ts
+Funções: signUp(email, password), signIn(email, password), signOutUser(),
+sendPasswordReset(email), updateUserPassword(newPassword).
+
+Após signUp, criar documento em users/{uid} com email, name: '', phone: '', timestamps.
+users.ts
+getUserDoc(uid), createOrMergeUser(uid, data), updateUser(uid, {name, phone}).
+
+Hooks
+useAuth.ts
+Escuta onAuthStateChanged, fornece { user, loading }.
+
+useUserDoc.ts
+Lê/observa users/{uid} e retorna { userDoc, loading, save }.
+
+Componentes
+BottomTabs.tsx
+Tabs fixas no rodapé com links para / (Home), /profile, /help.
+
+Destacar a tab ativa via useLocation.
+
+AuthGate.tsx
+Renderiza crianças quando !loading estiver pronto.
+
+ProtectedRoute.tsx
+Se user existir, renderiza children; caso contrário, Navigate para /login.
+
+Inputs básicos
+FormInput (label, type, value, onChange, error).
+Button (disabled/loading state).
+
+Páginas
+HomePage.tsx
+Texto de boas‑vindas; se logado, mostrar “Olá, {displayName || email}”.
+
+Botão “Sair” se logado.
+
+HelpPage.tsx
+Texto simples explicando o app.
+
+LoginPage.tsx
+Form com e‑mail/senha, link para /signup e Esqueci a senha.
+
+Ao logar, ir para /profile.
+
+SignupPage.tsx
+Form com e‑mail/senha; após cadastro, criar doc no Firestore e redirecionar para /profile.
+
+ProfilePage.tsx (protegida)
+Mostrar e‑mail (readonly).
+
+Form para nome e telefone com botão Salvar.
+
+Ação “Alterar senha”: input de nova senha e botão Atualizar senha.
+
+Após salvar name, também atualizar updateProfile do Firebase Auth (displayName).
+
+Router
+react-router-dom com rotas:
+
+/ → HomePage
+/help → HelpPage
+/login → LoginPage
+/signup → SignupPage
+/profile → ProtectedRoute(ProfilePage)
+
+Tailwind
+Config padrão; src/styles/index.css com diretivas @tailwind base; @tailwind components; @tailwind utilities;.
+Layout mobile‑first, tab bar fixa:
+Container principal com padding bottom suficiente para não ser coberto pelas tabs.
+
+Tab bar: fixed bottom-0 left-0 right-0 h-14 border-t bg-white.
+
+UI/UX mínimos
+Formularios com validação simples (HTML5 + mensagens básicas).
+
+Loading states e toasts simples (pode ser alert() por agora).
+
+Acessibilidade básica (labels/aria).
+
+Regras do Firestore (firebase.rules)
+Criar regras estritas:
+
+pgsql
+Copiar
+Editar
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid} {
+      allow read, update, delete: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid && request.resource.data.uid == uid;
+    }
+  }
+}
+Scripts npm
+dev, build, preview.
+
+Critérios de aceite
+Rodando npm run dev, consigo:
+
+Criar conta, logar, deslogar e resetar senha por e‑mail.
+Ver e‑mail na tela de perfil.
+Salvar/editar nome e telefone no Firestore.
+Alterar senha estando logado.
+Navegar por tabs (Home, Perfil, Ajuda) em mobile e desktop.
+Rotas protegidas funcionando ( /profile exige login ).
+
+Observações
+Onde houver chaves do Firebase, usar variáveis do .env.
+Código limpo e comentado nos pontos críticos (auth listener, ProtectedRoute, escrita no Firestore).
+Sem Yarn; usar npm em todos os exemplos/comandos.
