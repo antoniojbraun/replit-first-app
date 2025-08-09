@@ -108,6 +108,26 @@ export const ptBR = {
   fieldPasswordMin: 'A senha deve ter no mínimo 6 caracteres.',
   fieldPhoneInvalid: 'Digite um telefone válido.',
 
+  // Delete Account
+  deleteAccount: 'Excluir conta',
+  deleteAccountDanger: 'Zona de perigo',
+  deleteAccountWarning: 'Sua conta e dados serão removidos permanentemente. Esta ação não pode ser desfeita.',
+  deleteAccountTitle: 'Excluir conta (ação irreversível)',
+  deleteAccountConfirm: 'Entendo as consequências',
+  deleteAccountEmailPrompt: 'Digite seu e-mail para confirmar:',
+  deleteAccountContinue: 'Continuar',
+  deleteAccountCancel: 'Cancelar',
+  deleteAccountPassword: 'Digite sua senha atual:',
+  deleteAccountGoogleConfirm: 'Confirmar com Google',
+  deleteAccountReauth: 'Reautenticando...',
+  deleteAccountReauthDesc: 'Verificando sua identidade.',
+  deleteAccountDeleting: 'Excluindo conta...',
+  deleteAccountDeletingDesc: 'Removendo seus dados permanentemente.',
+  deleteAccountSuccess: 'Conta excluída',
+  deleteAccountSuccessDesc: 'Sua conta foi removida permanentemente.',
+  deleteAccountError: 'Erro ao excluir',
+  deleteAccountGenericError: 'Não foi possível excluir a conta. Tente novamente.',
+
   // Estados
   never: 'Nunca',
   sending: 'Enviando...',

@@ -1,0 +1,228 @@
+Contexto
+
+Stack: React + Vite + TypeScript + Tailwind + Firebase Auth + Firestore.
+
+Páginas: Perfil (/profile) já existe.
+
+Desejo: permitir que o próprio usuário exclua a conta com fluxo seguro (não é 1 clique).
+
+Objetivo
+Implementar uma opção de exclusão de conta na tela de Perfil com:
+
+Modal de confirmação (Etapa 1): alerta forte e requisitos visuais (texto explicando que é irreversível).
+
+Verificação extra (Etapa 2): o usuário precisa digitar uma confirmação (ex.: EXCLUIR ou o e‑mail da conta) e marcar um checkbox de entendimento.
+
+Reautenticação: antes de apagar, reautenticar (Firebase exige login recente).
+
+Se provedor senha → pedir a senha atual e usar reauthenticateWithCredential.
+
+Se provedor Google → reauthenticateWithPopup usando GoogleAuthProvider.
+
+Exclusão real:
+
+deleteUser() no Auth.
+
+deleteDoc(doc(db, 'users', uid)) no Firestore.
+
+(Opcional/extra) gatilho para limpeza de subcoleções/Storage (descrever como fallback).
+
+UX moderna: modal/diálogo + toasts de progresso/erro/sucesso, botão com timer (ex.: 5s) antes de habilitar “Confirmar exclusão”.
+
+Implementação (passo a passo)
+1) UI na página de Perfil
+Seção “Perigo / Excluir conta” com botão:
+
+“Excluir conta” (estilizado em vermelho).
+
+Ao clicar → abrir Modal com:
+
+Título: “Excluir conta (ação irreversível)”
+
+Texto: “Sua conta e dados serão removidos. Esta ação não pode ser desfeita.”
+
+Checkbox: “Entendo as consequências.”
+
+Campo de verificação: input onde o usuário digita EXCLUIR ou o e‑mail (vamos usar o e‑mail, mais seguro).
+
+Indicador de tempo: botão “Continuar” desabilitado por 5s após abrir o modal (anti‑clique acidental).
+
+2) Etapa 2 — Reautenticação
+Ao clicar “Continuar” (com checkbox + texto válidos), abrir segundo passo no modal:
+
+Se provedor primário = password → input senha atual + botão “Confirmar”.
+
+Se provedor contém google.com → botão “Confirmar com Google” (usa popup).
+
+Mostrar toast “Reautenticando…” enquanto roda.
+
+Helper sugerido (authHelpers.ts):
+
+ts
+Copiar
+Editar
+import {
+  EmailAuthProvider,
+  GoogleAuthProvider,
+  reauthenticateWithCredential,
+  reauthenticateWithPopup,
+  deleteUser,
+  User,
+} from 'firebase/auth';
+import { doc, deleteDoc } from 'firebase/firestore';
+import { auth, db } from '../services/firebase';
+
+export async function reauthUser(user: User, opts: { password?: string }) {
+  const providerIds = user.providerData.map(p => p.providerId);
+  if (providerIds.includes('password')) {
+    if (!opts.password) throw new Error('missing-password');
+    const cred = EmailAuthProvider.credential(user.email!, opts.password);
+    await reauthenticateWithCredential(user, cred);
+    return 'password';
+  }
+  // default para Google
+  const google = new GoogleAuthProvider();
+  await reauthenticateWithPopup(user, google);
+  return 'google';
+}
+
+export async function deleteAccountAndData(user: User) {
+  // 1) apaga dados no Firestore deste usuário
+  await deleteDoc(doc(db, 'users', user.uid));
+  // 2) apaga a conta no Auth (precisa estar reautenticado)
+  await deleteUser(user);
+}
+3) Fluxo de exclusão (na página de Perfil)
+Sequência:
+
+Abrir modal → marcar checkbox → digitar e‑mail exato do usuário → aguardar 5s → “Continuar”.
+
+Reautenticar (senha ou Google).
+
+Exibir toast “Excluindo conta…”.
+
+Chamar deleteAccountAndData(user).
+
+Em sucesso → toast de sucesso, redirecionar para / e limpar qualquer estado local.
+
+Exemplo do handler:
+
+ts
+Copiar
+Editar
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { auth } from '../services/firebase';
+import { reauthUser, deleteAccountAndData } from '../services/authHelpers';
+
+export function useDeleteAccount() {
+  const nav = useNavigate();
+  const [loading, setLoading] = useState(false);
+
+  return {
+    loading,
+    async start(password?: string) {
+      const user = auth.currentUser;
+      if (!user) throw new Error('not-logged-in');
+      setLoading(true);
+      try {
+        await reauthUser(user, { password });
+        await deleteAccountAndData(user);
+        // sucesso
+        // mostrar toast de sucesso aqui
+        nav('/', { replace: true });
+      } catch (err: any) {
+        // mostrar toast de erro com err.message ou mapeado
+        throw err;
+      } finally {
+        setLoading(false);
+      }
+    },
+  };
+}
+4) Toasts & Estados
+Toasts (sucesso/erro/progresso) — pode ser lib simples ou componente próprio:
+
+Reautenticando…
+
+Exclusão em andamento…
+
+Conta excluída com sucesso.
+
+Mensagens de erro amigáveis (mapear códigos comuns: auth/requires-recent-login, missing-password, popup bloqueado, etc.).
+
+5) Segurança e Regras
+Firestore Rules já devem permitir delete do próprio doc:
+
+yaml
+Copiar
+Editar
+match /users/{uid} {
+  allow delete: if request.auth != null && request.auth.uid == uid;
+}
+Garanta que a ordem seja delete Firestore → delete Auth. Se deleteUser vier antes, você perde request.auth.uid e pode falhar ao apagar Firestore do cliente.
+
+Proteja subcoleções: do cliente é chato deletar recursivamente. Se tiver subcoleções, documente:
+
+Opção A: manter somente doc raiz → simples (como acima).
+
+Opção B (recomendado): criar Cloud Function (Admin SDK) para deleção recursiva de users/{uid}. Expor via Callable; aqui, apenas preparar o hook para chamá‑la antes do deleteUser.
+
+6) Micro‑UX (Tailwind)
+Botão “Excluir conta”: bg-red-600 hover:bg-red-700 text-white rounded-xl px-4 py-3
+
+Modal: card rounded-2xl shadow-xl p-6 bg-white dark:bg-neutral-800
+
+Checkbox + input de confirmação (e‑mail).
+
+Timer 5s: desabilitar botão “Continuar” com rótulo “(4s)”, “(3s)”, …
+
+Segundo passo:
+
+Se senha: campo type="password" + toggle de visibilidade.
+
+Se Google: botão “Confirmar com Google”.
+
+Critérios de Aceite (obrigatórios)
+2 etapas reais: modal com (a) checkbox de entendimento e (b) input de confirmação (e‑mail exato do usuário) + delay de 5s no botão “Continuar”.
+
+Reautenticação:
+
+Provedor senha → solicita senha atual e chama reauthenticateWithCredential.
+
+Provedor Google → faz reauthenticateWithPopup.
+
+Erros exibidos em pt‑BR (mapear códigos auth/).
+
+Exclusão:
+
+Apaga users/{uid} no Firestore antes do deleteUser.
+
+Chama deleteUser sem erro de requires-recent-login (graças à reautenticação).
+
+Redireciona para / com toast de sucesso.
+
+UX/Accesibilidade:
+
+Modal acessível (focus trap, aria-modal, role="dialog").
+
+Botões com estados loading e focos visíveis.
+
+Textos 100% em pt‑BR.
+
+Teste de aceitação:
+
+Criar usuário de teste → completar nome/telefone → executar exclusão:
+
+Ver toasts de reautenticação e exclusão.
+
+Confirmar no Firestore Console que users/{uid} foi removido.
+
+Confirmar no Auth Console que o usuário foi removido.
+
+Observações
+Se houver subcoleções ou arquivos no Storage, documentar e (se possível) implementar chamada a uma Cloud Function para deleção recursiva antes do deleteUser.
+
+Tratar bloqueio de pop‑up no reauth Google com msg clara (“Permita pop‑ups para continuar”).
+
+Não esqueça de desmontar listeners após exclusão (se houver hooks em execução).

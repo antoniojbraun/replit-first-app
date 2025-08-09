@@ -3,9 +3,10 @@ import { useAuth } from "../hooks/useAuth";
 import { useUserDoc } from "../hooks/useUserDoc";
 import { updateUserPassword, sendPasswordReset, updateUserDisplayName } from "../services/auth";
 import { saveUserProfile } from "../services/users";
-import { User, Key, Mail } from "lucide-react";
+import { User, Key, Mail, AlertTriangle } from "lucide-react";
 import FormInput from "../components/FormInput";
 import Button from "../components/Button";
+import DeleteAccountModal from "../components/DeleteAccountModal";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "../i18n";
 
@@ -25,6 +26,7 @@ export default function ProfilePage() {
   const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [updatingPassword, setUpdatingPassword] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -176,7 +178,7 @@ export default function ProfilePage() {
 
         {/* Profile Information */}
         <div className="bg-white rounded-xl border border-gray-200 p-6">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Personal Information</h2>
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">{t.profileTitle}</h2>
           
           <form onSubmit={handleUpdateProfile} className="space-y-4">
             {/* Email (readonly) */}
@@ -196,20 +198,20 @@ export default function ProfilePage() {
             </div>
 
             <FormInput
-              label="Full Name"
+              label={t.profileName}
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Enter your full name"
+              placeholder="Digite seu nome completo"
               data-testid="input-profile-name"
             />
 
             <FormInput
-              label="Phone Number"
+              label={t.profilePhone}
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="Enter your phone number"
+              placeholder="Digite seu telefone"
               data-testid="input-profile-phone"
             />
 
@@ -219,7 +221,7 @@ export default function ProfilePage() {
               className="w-full"
               data-testid="button-save-profile"
             >
-              {saving ? "Saving..." : "Save Changes"}
+              {saving ? t.profileSaving : t.profileSave}
             </Button>
           </form>
         </div>
@@ -281,6 +283,26 @@ export default function ProfilePage() {
           </button>
         </div>
 
+        {/* Danger Zone */}
+        <div className="bg-red-50 border border-red-200 rounded-xl p-6">
+          <div className="flex items-center space-x-3 mb-4">
+            <AlertTriangle className="w-6 h-6 text-red-600" />
+            <h2 className="text-lg font-semibold text-red-800">{t.deleteAccountDanger}</h2>
+          </div>
+          
+          <p className="text-sm text-red-700 mb-4">
+            {t.deleteAccountWarning}
+          </p>
+
+          <Button
+            onClick={() => setShowDeleteModal(true)}
+            className="bg-red-600 hover:bg-red-700 text-white"
+            data-testid="button-delete-account"
+          >
+            {t.deleteAccount}
+          </Button>
+        </div>
+
         {/* Account Stats */}
         <div className="bg-gray-100 rounded-xl p-4">
           <div className="flex items-center justify-between text-sm">
@@ -296,6 +318,12 @@ export default function ProfilePage() {
             </span>
           </div>
         </div>
+
+        {/* Delete Account Modal */}
+        <DeleteAccountModal
+          isOpen={showDeleteModal}
+          onClose={() => setShowDeleteModal(false)}
+        />
       </div>
     </div>
   );
