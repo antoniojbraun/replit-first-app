@@ -1,11 +1,6 @@
 import { motion } from "framer-motion";
 import { Link } from "wouter";
-
-const ptBR = {
-  signIn: 'Entrar',
-  signUp: 'Criar conta',
-  helpText: 'Você pode usar e-mail/senha ou Google.',
-};
+import { t } from "../../i18n";
 
 export default function GuestCTA() {
   return (
@@ -21,7 +16,7 @@ export default function GuestCTA() {
             className="w-full rounded-xl py-4 px-6 font-medium bg-indigo-600 hover:bg-indigo-700 text-white transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:focus:ring-offset-neutral-800"
             data-testid="button-signin"
           >
-            {ptBR.signIn}
+            {t.homeSignIn}
           </button>
         </Link>
         
@@ -30,12 +25,12 @@ export default function GuestCTA() {
             className="w-full rounded-xl py-4 px-6 font-medium border border-neutral-300 dark:border-neutral-700 bg-transparent hover:bg-neutral-50 dark:hover:bg-neutral-700 text-neutral-900 dark:text-neutral-100 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:focus:ring-offset-neutral-800"
             data-testid="button-signup"
           >
-            {ptBR.signUp}
+            {t.homeSignUp}
           </button>
         </Link>
         
         <p className="text-xs text-center text-neutral-500 dark:text-neutral-400">
-          {ptBR.helpText}
+          {t.homeHelpText}
         </p>
       </div>
     </motion.div>

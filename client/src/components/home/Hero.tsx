@@ -1,17 +1,11 @@
 import { motion } from "framer-motion";
+import { t } from "../../i18n";
 
 interface HeroProps {
   displayName: string;
   isLoggedIn: boolean;
   avatar: string;
 }
-
-const ptBR = {
-  helloLogged: 'Olá',
-  helloGuest: 'Bem-vindo',
-  subtitleLogged: 'Que bom te ver por aqui.',
-  subtitleGuest: 'Entre para acessar sua conta e recursos.',
-};
 
 export default function Hero({ displayName, isLoggedIn, avatar }: HeroProps) {
   return (
@@ -30,10 +24,10 @@ export default function Hero({ displayName, isLoggedIn, avatar }: HeroProps) {
 
       {/* Títulos */}
       <h1 className="text-xl md:text-2xl font-semibold text-neutral-900 dark:text-neutral-100 mb-2">
-        {isLoggedIn ? `${ptBR.helloLogged}, ${displayName} 👋` : `${ptBR.helloGuest} 👋`}
+        {isLoggedIn ? `${t.homeHello}, ${displayName} 👋` : `${t.homeWelcome} 👋`}
       </h1>
       <p className="text-sm text-neutral-600 dark:text-neutral-300">
-        {isLoggedIn ? ptBR.subtitleLogged : ptBR.subtitleGuest}
+        {isLoggedIn ? t.homeSubtitleLogged : t.homeSubtitleGuest}
       </p>
     </motion.div>
   );

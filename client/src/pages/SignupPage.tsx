@@ -5,6 +5,8 @@ import { UserPlus } from "lucide-react";
 import FormInput from "../components/FormInput";
 import Button from "../components/Button";
 import { useToast } from "@/hooks/use-toast";
+import { t } from "../i18n";
+import { mapAuthErrorToMessage } from "../utils/mapAuthError";
 
 export default function SignupPage() {
   const [, setLocation] = useLocation();
@@ -20,15 +22,15 @@ export default function SignupPage() {
     const newErrors: Record<string, string> = {};
 
     if (password.length < 6) {
-      newErrors.password = "Password must be at least 6 characters";
+      newErrors.password = t.fieldPasswordMin;
     }
 
     if (password !== confirmPassword) {
-      newErrors.confirmPassword = "Passwords do not match";
+      newErrors.confirmPassword = t.fieldPasswordMin;
     }
 
     if (!acceptTerms) {
-      newErrors.terms = "You must accept the terms and conditions";
+      newErrors.terms = t.fieldRequired;
     }
 
     setErrors(newErrors);
@@ -48,24 +50,16 @@ export default function SignupPage() {
     try {
       await signUp(email, password);
       toast({
-        title: "Account created successfully!",
-        description: "Welcome to SecureApp. Your account has been created.",
+        title: t.signupSuccess,
+        description: t.homeWelcome,
       });
       setLocation("/profile");
     } catch (error: any) {
       console.error("Signup error:", error);
-      let errorMessage = "Failed to create account. Please try again.";
-      
-      if (error.code === "auth/email-already-in-use") {
-        errorMessage = "This email already has an account. Try signing in instead or use a different email.";
-      } else if (error.code === "auth/weak-password") {
-        errorMessage = "Password is too weak. Please use a stronger password.";
-      } else if (error.code === "auth/invalid-email") {
-        errorMessage = "Please enter a valid email address.";
-      }
+      const errorMessage = mapAuthErrorToMessage(error.code);
       
       toast({
-        title: "Signup failed",
+        title: t.signupGenericError,
         description: errorMessage,
         variant: "destructive",
       });

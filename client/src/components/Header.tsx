@@ -6,6 +6,7 @@ import { Link } from "wouter";
 import { Lock, User, LogOut, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { t } from "../i18n";
 
 export default function Header() {
   const { user } = useAuth();
@@ -18,14 +19,14 @@ export default function Header() {
       await signOutUser();
       setIsUserMenuOpen(false);
       toast({
-        title: "Signed out successfully",
-        description: "You have been logged out of your account.",
+        title: t.headerSignedOut,
+        description: t.headerSignOutDesc,
       });
     } catch (error) {
       console.error("Logout error:", error);
       toast({
-        title: "Error",
-        description: "Failed to sign out. Please try again.",
+        title: t.headerSignOutError,
+        description: t.headerSignOutErrorDesc,
         variant: "destructive",
       });
     }

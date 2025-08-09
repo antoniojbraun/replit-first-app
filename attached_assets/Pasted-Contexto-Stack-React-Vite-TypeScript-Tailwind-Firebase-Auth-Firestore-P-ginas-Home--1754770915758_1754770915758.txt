@@ -1,0 +1,216 @@
+Contexto
+
+Stack: React + Vite + TypeScript + Tailwind + Firebase (Auth + Firestore).
+
+Páginas: Home, Login, Signup, Profile, Help (+ componentes como BottomTabs, ProtectedRoute, formulários, toasts/alerts).
+
+Objetivo: Padronizar 100% do texto para português (pt‑BR). Se ainda houver qualquer conteúdo em inglês, traduzir e centralizar strings.
+
+O que fazer (passo a passo)
+Criar dicionário pt‑BR único
+
+Arquivo: src/i18n/ptBR.ts
+
+ts
+Copiar
+Editar
+export const ptBR = {
+  // Globais
+  appName: 'Nome do App',
+  save: 'Salvar',
+  cancel: 'Cancelar',
+  close: 'Fechar',
+  loading: 'Carregando...',
+  errorGeneric: 'Algo deu errado. Tente novamente.',
+  successGeneric: 'Ação realizada com sucesso.',
+
+  // Navegação / Tabs
+  navHome: 'Início',
+  navProfile: 'Perfil',
+  navHelp: 'Ajuda',
+
+  // Home
+  homeHello: 'Olá',
+  homeWelcome: 'Bem-vindo',
+  homeSubtitleLogged: 'Que bom te ver por aqui.',
+  homeSubtitleGuest: 'Entre para acessar sua conta e recursos.',
+  homeSignIn: 'Entrar',
+  homeSignUp: 'Criar conta',
+  homeViewProfile: 'Ver Perfil',
+  homeEditProfile: 'Editar Perfil',
+  homeEmptyTitle: 'Nada por aqui ainda',
+  homeEmptyDesc: 'Em breve teremos mais recursos.',
+
+  // Login
+  loginTitle: 'Entrar',
+  loginSubtitle: 'Acesse sua conta para continuar',
+  loginEmail: 'E-mail',
+  loginPassword: 'Senha',
+  loginShow: 'Mostrar',
+  loginHide: 'Ocultar',
+  loginSubmit: 'Entrar',
+  loginWithGoogle: 'Entrar com Google',
+  loginForgot: 'Esqueci minha senha',
+  loginCreate: 'Criar conta',
+  loginInvalidEmail: 'E-mail inválido.',
+  loginWrongCredentials: 'E-mail ou senha incorretos.',
+  loginTooManyRequests: 'Muitas tentativas. Tente novamente mais tarde.',
+  loginGenericError: 'Não foi possível entrar. Tente novamente.',
+
+  // Signup
+  signupTitle: 'Criar conta',
+  signupSubtitle: 'Registre-se para começar',
+  signupSubmit: 'Criar conta',
+  signupPasswordMin: 'A senha deve ter no mínimo 6 caracteres.',
+  signupEmailInUse: 'Este e-mail já está em uso.',
+  signupGenericError: 'Não foi possível criar a conta. Tente novamente.',
+
+  // Profile
+  profileTitle: 'Perfil',
+  profileEmail: 'E-mail',
+  profileName: 'Nome',
+  profilePhone: 'Telefone',
+  profileSave: 'Salvar alterações',
+  profileSaved: 'Perfil atualizado com sucesso.',
+  profileChangePassword: 'Alterar senha',
+  profileNewPassword: 'Nova senha',
+  profilePasswordUpdated: 'Senha atualizada com sucesso.',
+  profileIncomplete: 'Perfil incompleto',
+  profileComplete: 'Perfil completo',
+  profileLastUpdated: 'Última atualização',
+
+  // Help
+  helpTitle: 'Ajuda',
+  helpText: 'Aqui você encontra informações úteis sobre o app.',
+
+  // Acessibilidade / ARIA
+  ariaError: 'Mensagem de erro',
+  ariaSuccess: 'Mensagem de sucesso',
+  ariaLoading: 'Carregando conteúdo',
+};
+Exportar helper de strings
+
+Arquivo: src/i18n/index.ts
+
+ts
+Copiar
+Editar
+import { ptBR } from './ptBR';
+export const t = ptBR; // simples por enquanto; futuro: detectar locale
+Substituir hardcodes
+
+Em todas as páginas e componentes (src/pages/**, src/components/**), remover textos hardcoded em inglês e usar t.algumaChave.
+
+Inclui placeholders de input, labels, botões, toasts/alerts, headings, empty states, tooltips, e mensagens de validação.
+
+Mapeamento de erros do Firebase para pt‑BR
+
+Criar util src/utils/mapAuthError.ts:
+
+ts
+Copiar
+Editar
+export function mapAuthErrorToMessage(code?: string): string {
+  switch (code) {
+    case 'auth/invalid-email': return 'E-mail inválido.';
+    case 'auth/user-not-found':
+    case 'auth/wrong-password': return 'E-mail ou senha incorretos.';
+    case 'auth/too-many-requests': return 'Muitas tentativas. Tente novamente mais tarde.';
+    case 'auth/email-already-in-use': return 'Este e-mail já está em uso.';
+    case 'auth/weak-password': return 'A senha deve ter no mínimo 6 caracteres.';
+    default: return 'Não foi possível concluir a ação. Tente novamente.';
+  }
+}
+Usar esse util em Login, Signup, Alterar Senha e fluxos relacionados.
+
+Acessibilidade em pt‑BR
+
+Onde houver aria-label, aria-description, title, alt → usar t.*.
+
+Ex.: aria-live="polite" para mensagens de status; conteúdo em português.
+
+Datas e formatação
+
+Onde exibir datas de Firestore (Timestamp), usar toLocaleString('pt-BR').
+
+Números (se houver): new Intl.NumberFormat('pt-BR').
+
+Dark mode e microtextos
+
+Mensagens curtas de UI (ex.: “Carregando…”, “Salvar”, “Fechar”) devem vir do dicionário.
+
+Verificar componentes de feedback (skeletons, toasts) — sem inglês.
+
+Automação de verificação (obrigatória)
+Script de checagem de inglês residual
+
+Criar script Node scripts/check-english.js que varre src/**/*.{ts,tsx} procurando palavras comuns em inglês e strings com caracteres A‑Z:
+
+js
+Copiar
+Editar
+import fs from 'fs';
+import path from 'path';
+
+const root = path.resolve(process.cwd(), 'src');
+const files = [];
+
+function walk(dir) {
+  for (const f of fs.readdirSync(dir)) {
+    const p = path.join(dir, f);
+    const st = fs.statSync(p);
+    if (st.isDirectory()) walk(p);
+    else if (/\.(ts|tsx)$/.test(p)) files.push(p);
+  }
+}
+walk(root);
+
+const suspects = [];
+const EN_WORDS = /\b(sign|login|logout|password|email|submit|save|close|error|success|loading|home|profile|help|create|account|forgot|with|google|name|phone|update|settings|tab|welcome|hello)\b/i;
+
+for (const file of files) {
+  const content = fs.readFileSync(file, 'utf8');
+  // ignora imports e classes tailwind
+  const lines = content.split('\n');
+  lines.forEach((line, i) => {
+    const hasQuote = /['"`][^'"]*[A-Za-z][^'"]*['"`]/.test(line);
+    const hasEn = EN_WORDS.test(line);
+    if (hasQuote && hasEn) {
+      suspects.push(`${file}:${i + 1}  ${line.trim()}`);
+    }
+  });
+}
+
+if (suspects.length) {
+  console.log('⚠️  Possíveis strings em inglês encontradas:\n');
+  console.log(suspects.join('\n'));
+  process.exit(1);
+} else {
+  console.log('✅ Sem textos em inglês detectados.');
+}
+Adicionar script no package.json:
+
+json
+Copiar
+Editar
+{
+  "scripts": {
+    "check:i18n": "node scripts/check-english.js"
+  }
+}
+Critério de CI local
+
+Rodar npm run check:i18n e falhar se detectar suspeitas.
+
+Ajustar falsos positivos conforme necessário.
+
+Critérios de Aceite (obrigatórios)
+✅ Zero textos em inglês renderizados na UI (páginas, componentes, placeholders, toasts, ARIA, tooltips).
+
+✅ Todas as strings vêm do dicionário t.
+
+✅ Erros do Firebase mapeados para mensagens em pt‑BR.
+
+✅ Datas/números no padrão pt‑BR.
+
+✅ Script check:i18n criado e executando com status 0 (sem achados) ao final.

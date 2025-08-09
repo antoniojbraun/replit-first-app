@@ -1,19 +1,12 @@
 import { motion } from "framer-motion";
 import { CheckCircle, AlertCircle, User, Mail, Clock } from "lucide-react";
+import { t } from "../../i18n";
 
 interface StatusCardProps {
   profileComplete: boolean;
   email: string;
   lastUpdated: string;
 }
-
-const ptBR = {
-  email: 'E-mail',
-  profileStatus: 'Status do Perfil',
-  profileComplete: 'Perfil completo',
-  profileIncomplete: 'Perfil incompleto',
-  lastUpdated: 'Última atualização',
-};
 
 export default function StatusCard({ profileComplete, email, lastUpdated }: StatusCardProps) {
   return (
@@ -28,7 +21,7 @@ export default function StatusCard({ profileComplete, email, lastUpdated }: Stat
         <div className="flex items-center space-x-2">
           <User className="h-5 w-5 text-neutral-600 dark:text-neutral-400" />
           <span className="text-sm font-medium text-neutral-900 dark:text-neutral-100">
-            {ptBR.profileStatus}
+            {t.homeProfileStatus}
           </span>
         </div>
         <div 
@@ -45,7 +38,7 @@ export default function StatusCard({ profileComplete, email, lastUpdated }: Stat
           ) : (
             <AlertCircle className="h-3 w-3" />
           )}
-          {profileComplete ? ptBR.profileComplete : ptBR.profileIncomplete}
+          {profileComplete ? t.homeProfileComplete : t.homeProfileIncomplete}
         </div>
       </div>
 
@@ -54,7 +47,7 @@ export default function StatusCard({ profileComplete, email, lastUpdated }: Stat
         <Mail className="h-5 w-5 text-neutral-600 dark:text-neutral-400 mt-0.5" />
         <div className="flex-1">
           <p className="text-sm font-medium text-neutral-900 dark:text-neutral-100 mb-1">
-            {ptBR.email}
+            {t.homeEmail}
           </p>
           <p className="text-sm text-neutral-600 dark:text-neutral-400" data-testid="user-email">
             {email}
@@ -67,7 +60,7 @@ export default function StatusCard({ profileComplete, email, lastUpdated }: Stat
         <Clock className="h-5 w-5 text-neutral-600 dark:text-neutral-400 mt-0.5" />
         <div className="flex-1">
           <p className="text-sm font-medium text-neutral-900 dark:text-neutral-100 mb-1">
-            {ptBR.lastUpdated}
+            {t.homeLastUpdated}
           </p>
           <p className="text-sm text-neutral-600 dark:text-neutral-400" data-testid="last-updated">
             {lastUpdated}

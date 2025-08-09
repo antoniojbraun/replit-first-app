@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { signIn, signInWithGoogle, sendPasswordReset } from "../services/auth";
-import { mapAuthErrorToMessage } from "../utils/authErrors";
+import { mapAuthErrorToMessage } from "../utils/mapAuthError";
 import AuthCard from "../components/auth/AuthCard";
 import EmailInput from "../components/auth/EmailInput";
 import PasswordInput from "../components/auth/PasswordInput";
@@ -10,27 +10,7 @@ import GoogleButton from "../components/auth/GoogleButton";
 import FormError from "../components/auth/FormError";
 import { Shield } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-
-// Textos em português brasileiro
-const ptBR = {
-  title: 'Entrar',
-  subtitle: 'Acesse sua conta para continuar',
-  email: 'E-mail',
-  password: 'Senha',
-  show: 'Mostrar',
-  hide: 'Ocultar',
-  signIn: 'Entrar',
-  signInWithGoogle: 'Entrar com Google',
-  forgotPassword: 'Esqueci minha senha',
-  createAccount: 'Criar conta',
-  genericError: 'Não foi possível entrar. Tente novamente.',
-  invalidEmail: 'E-mail inválido.',
-  wrongCredentials: 'E-mail ou senha incorretos.',
-  tooManyRequests: 'Muitas tentativas. Tente novamente mais tarde.',
-  successMessage: 'Entrando...',
-  passwordResetSent: 'E-mail de redefinição enviado!',
-  passwordResetError: 'Erro ao enviar e-mail. Tente novamente.',
-} as const;
+import { t } from "../i18n";
 
 export default function LoginPage() {
   const [, setLocation] = useLocation();
@@ -57,13 +37,13 @@ export default function LoginPage() {
     const errors: Record<string, string> = {};
     
     if (!email.trim()) {
-      errors.email = 'E-mail é obrigatório.';
+      errors.email = t.fieldRequired;
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      errors.email = 'E-mail inválido.';
+      errors.email = t.fieldEmailInvalid;
     }
     
     if (!password.trim()) {
-      errors.password = 'Senha é obrigatória.';
+      errors.password = t.fieldRequired;
     }
     
     setFieldErrors(errors);
@@ -88,8 +68,8 @@ export default function LoginPage() {
       // Feedback de sucesso
       setSuccess(true);
       toast({
-        title: "Bem-vindo de volta!",
-        description: "Login realizado com sucesso.",
+        title: t.homeWelcome,
+        description: t.loginSuccess,
       });
       
       // Breve delay antes do redirect
@@ -115,8 +95,8 @@ export default function LoginPage() {
       
       // Feedback de sucesso
       toast({
-        title: "Bem-vindo!",
-        description: "Login com Google realizado com sucesso.",
+        title: t.homeWelcome,
+        description: t.loginSuccess,
       });
       
       setLocation("/profile");
@@ -132,12 +112,12 @@ export default function LoginPage() {
 
   const handlePasswordReset = async () => {
     if (!email.trim()) {
-      setGeneralError("Digite seu e-mail primeiro.");
+      setGeneralError(t.fieldRequired);
       return;
     }
     
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setGeneralError("Digite um e-mail válido.");
+      setGeneralError(t.fieldEmailInvalid);
       return;
     }
 
@@ -147,8 +127,8 @@ export default function LoginPage() {
     try {
       await sendPasswordReset(email);
       toast({
-        title: ptBR.passwordResetSent,
-        description: "Verifique sua caixa de entrada para redefinir a senha.",
+        title: t.loginPasswordReset,
+        description: t.loginPasswordResetDesc,
       });
     } catch (error: any) {
       console.error("Password reset error:", error);
@@ -167,10 +147,10 @@ export default function LoginPage() {
           <Shield className="w-8 h-8 text-white" />
         </div>
         <h1 className="text-2xl font-bold text-neutral-900 dark:text-neutral-100 mb-2">
-          {ptBR.title}
+          {t.loginTitle}
         </h1>
         <p className="text-neutral-600 dark:text-neutral-400">
-          {ptBR.subtitle}
+          {t.loginSubtitle}
         </p>
       </div>
 
@@ -181,7 +161,7 @@ export default function LoginPage() {
       <form onSubmit={handleSubmit} className="space-y-6">
         <EmailInput
           ref={emailRef}
-          label={ptBR.email}
+          label={t.loginEmail}
           value={email}
           onChange={setEmail}
           error={fieldErrors.email}
@@ -189,13 +169,13 @@ export default function LoginPage() {
         />
 
         <PasswordInput
-          label={ptBR.password}
+          label={t.loginPassword}
           value={password}
           onChange={setPassword}
           error={fieldErrors.password}
           disabled={loading || googleLoading}
-          showLabel={ptBR.show}
-          hideLabel={ptBR.hide}
+          showLabel={t.loginShow}
+          hideLabel={t.loginHide}
         />
 
         {/* Link "Esqueci minha senha" */}
@@ -207,7 +187,7 @@ export default function LoginPage() {
             className="text-sm text-indigo-600 dark:text-indigo-400 hover:underline focus:outline-none focus:underline disabled:opacity-60 disabled:cursor-not-allowed"
             data-testid="button-forgot-password"
           >
-            {resetLoading ? "Enviando..." : ptBR.forgotPassword}
+            {resetLoading ? t.sending : t.loginForgot}
           </button>
         </div>
 
@@ -217,7 +197,7 @@ export default function LoginPage() {
           success={success}
           disabled={googleLoading}
         >
-          {success ? ptBR.successMessage : ptBR.signIn}
+          {success ? t.loginSuccess : t.loginSubmit}
         </SubmitButton>
 
         {/* Divisor */}
@@ -239,7 +219,7 @@ export default function LoginPage() {
         disabled={loading}
         onClick={handleGoogleSignIn}
       >
-        {ptBR.signInWithGoogle}
+        {t.loginWithGoogle}
       </GoogleButton>
 
       {/* Link "Criar conta" */}
@@ -251,7 +231,7 @@ export default function LoginPage() {
             className="text-indigo-600 dark:text-indigo-400 hover:underline font-medium focus:outline-none focus:underline"
             data-testid="link-signup"
           >
-            {ptBR.createAccount}
+            {t.loginCreate}
           </Link>
         </p>
       </div>

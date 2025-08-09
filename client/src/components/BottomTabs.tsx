@@ -1,11 +1,12 @@
 import { Link, useLocation } from "wouter";
 import { Home, User, HelpCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { t } from "../i18n";
 
 const tabs = [
-  { path: "/", label: "Home", icon: Home },
-  { path: "/profile", label: "Profile", icon: User },
-  { path: "/help", label: "Help", icon: HelpCircle },
+  { path: "/", label: t.tabHome, icon: Home },
+  { path: "/profile", label: t.tabProfile, icon: User },
+  { path: "/help", label: t.tabHelp, icon: HelpCircle },
 ];
 
 export default function BottomTabs() {

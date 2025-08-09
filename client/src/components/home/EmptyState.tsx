@@ -1,10 +1,6 @@
 import { motion } from "framer-motion";
 import { Sparkles } from "lucide-react";
-
-const ptBR = {
-  emptyStateTitle: 'Nada por aqui ainda',
-  emptyStateDesc: 'Em breve teremos mais recursos.',
-};
+import { t } from "../../i18n";
 
 export default function EmptyState() {
   return (
@@ -19,10 +15,10 @@ export default function EmptyState() {
           <Sparkles className="h-7 w-7 text-white" />
         </div>
         <h3 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100 mb-3">
-          {ptBR.emptyStateTitle}
+          {t.homeEmptyTitle}
         </h3>
         <p className="text-sm text-neutral-600 dark:text-neutral-300 leading-relaxed">
-          {ptBR.emptyStateDesc}
+          {t.homeEmptyDesc}
         </p>
       </div>
     </motion.div>

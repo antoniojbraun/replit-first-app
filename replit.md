@@ -1,6 +1,6 @@
 # Overview
 
-This is a mobile-first React application built with Firebase authentication and Firestore database. The app features a comprehensive authentication system with email/password and Google OAuth sign-in, user profile management, and a clean, responsive UI designed primarily for mobile devices. It uses modern web technologies including React, TypeScript, Tailwind CSS, and shadcn/ui components, with a full-stack architecture that includes both client and server components.
+This is a mobile-first React application built with Firebase authentication and Firestore database. The app features a comprehensive authentication system with email/password and Google OAuth sign-in, user profile management, and a clean, responsive UI designed primarily for mobile devices. It uses modern web technologies including React, TypeScript, Tailwind CSS, and shadcn/ui components, with a full-stack architecture that includes both client and server components. The entire interface is standardized in Brazilian Portuguese with a complete i18n system.
 
 **✅ System Status (Updated Jan 2025):**
 - Email/password authentication: Working
@@ -11,10 +11,14 @@ This is a mobile-first React application built with Firebase authentication and 
 - Profile data persistence: Working (fixed Jan 2025)
 - Real-time data synchronization: Working
 - Mobile-first design: Complete
+- Portuguese i18n system: Complete (100% standardized)
+- Text consistency verification: Automated script implemented
 
 # User Preferences
 
 Preferred communication style: Simple, everyday language.
+Language preference: Brazilian Portuguese (pt-BR) for all user interface text.
+Non-technical users: All interfaces must be accessible and use everyday Portuguese.
 
 # System Architecture
 
@@ -49,6 +53,8 @@ Preferred communication style: Simple, everyday language.
 - **Form Handling**: Controlled components with validation and error handling
 - **Loading States**: Proper loading indicators and skeleton screens for better user experience
 - **Responsive Design**: Fluid layout that adapts from mobile to desktop while maintaining bottom tab navigation
+- **Internationalization**: Complete i18n system with Brazilian Portuguese as the primary language
+- **Text Consistency**: Automated verification system to ensure zero English text in production
 
 ## Server Architecture
 - **Runtime**: Node.js with Express.js framework

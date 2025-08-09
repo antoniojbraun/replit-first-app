@@ -3,15 +3,7 @@ import { Link } from "wouter";
 import { User, Edit, HelpCircle, LogOut } from "lucide-react";
 import { signOutUser } from "../../services/auth";
 import { useToast } from "@/hooks/use-toast";
-
-const ptBR = {
-  viewProfile: 'Ver Perfil',
-  editProfile: 'Editar Perfil',
-  help: 'Ajuda',
-  signOut: 'Sair',
-  signOutSuccess: 'Desconectado com sucesso',
-  signOutError: 'Erro ao desconectar',
-};
+import { t } from "../../i18n";
 
 export default function QuickActions() {
   const { toast } = useToast();
@@ -20,14 +12,14 @@ export default function QuickActions() {
     try {
       await signOutUser();
       toast({
-        title: ptBR.signOutSuccess,
-        description: "Você foi desconectado da sua conta.",
+        title: t.headerSignedOut,
+        description: t.headerSignOutDesc,
       });
     } catch (error) {
       console.error("Sign out error:", error);
       toast({
-        title: ptBR.signOutError,
-        description: "Tente novamente.",
+        title: t.headerSignOutError,
+        description: t.headerSignOutErrorDesc,
         variant: "destructive",
       });
     }
@@ -36,25 +28,25 @@ export default function QuickActions() {
   const actions = [
     {
       icon: User,
-      label: ptBR.viewProfile,
+      label: t.homeViewProfile,
       href: "/profile",
       testId: "action-view-profile"
     },
     {
       icon: Edit,
-      label: ptBR.editProfile,
+      label: t.homeEditProfile,
       href: "/profile",
       testId: "action-edit-profile"
     },
     {
       icon: HelpCircle,
-      label: ptBR.help,
+      label: t.homeHelp,
       href: "/help",
       testId: "action-help"
     },
     {
       icon: LogOut,
-      label: ptBR.signOut,
+      label: t.homeSignOut,
       onClick: handleSignOut,
       testId: "action-signout"
     }
@@ -68,7 +60,7 @@ export default function QuickActions() {
       className="rounded-2xl bg-white dark:bg-neutral-800 shadow-lg p-4 md:p-6"
     >
       <h2 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100 mb-4">
-        Ações Rápidas
+        {t.homeQuickActions}
       </h2>
       
       <div className="grid grid-cols-2 md:grid-cols-3 gap-4">

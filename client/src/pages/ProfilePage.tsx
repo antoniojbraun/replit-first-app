@@ -7,6 +7,7 @@ import { User, Key, Mail } from "lucide-react";
 import FormInput from "../components/FormInput";
 import Button from "../components/Button";
 import { useToast } from "@/hooks/use-toast";
+import { t } from "../i18n";
 
 export default function ProfilePage() {
   const { user } = useAuth();
@@ -52,14 +53,14 @@ export default function ProfilePage() {
       }
 
       toast({
-        title: "Perfil salvo",
-        description: "Informações salvas com sucesso no Firestore.",
+        title: t.profileSaved,
+        description: t.profileSaved,
       });
     } catch (error: any) {
       console.error("Profile update error:", error);
       toast({
-        title: "Erro ao salvar",
-        description: "Falha ao salvar perfil. Tente novamente.",
+        title: t.profileUpdateError,
+        description: t.profileUpdateError,
         variant: "destructive",
       });
     } finally {
@@ -74,13 +75,13 @@ export default function ProfilePage() {
 
     // Validate passwords
     if (newPassword.length < 6) {
-      setErrors({ newPassword: "Password must be at least 6 characters" });
+      setErrors({ newPassword: t.fieldPasswordMin });
       setUpdatingPassword(false);
       return;
     }
 
     if (newPassword !== confirmNewPassword) {
-      setErrors({ confirmNewPassword: "Passwords do not match" });
+      setErrors({ confirmNewPassword: t.fieldPasswordMin });
       setUpdatingPassword(false);
       return;
     }
