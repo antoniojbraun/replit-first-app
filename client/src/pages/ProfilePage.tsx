@@ -92,19 +92,19 @@ export default function ProfilePage() {
       setNewPassword("");
       setConfirmNewPassword("");
       toast({
-        title: "Password updated",
-        description: "Your password has been changed successfully.",
+        title: t.profilePasswordUpdated,
+        description: "Sua senha foi alterada com sucesso.",
       });
     } catch (error: any) {
       console.error("Password update error:", error);
-      let errorMessage = "Failed to update password. Please try again.";
+      let errorMessage = "Não foi possível alterar a senha. Tente novamente.";
       
       if (error.code === "auth/requires-recent-login") {
-        errorMessage = "Please sign out and sign back in, then try changing your password.";
+        errorMessage = "Por favor, saia da conta e entre novamente, depois tente alterar sua senha.";
       }
       
       toast({
-        title: "Password update failed",
+        title: t.profilePasswordError,
         description: errorMessage,
         variant: "destructive",
       });
@@ -119,14 +119,14 @@ export default function ProfilePage() {
     try {
       await sendPasswordReset(user.email);
       toast({
-        title: "Password reset sent",
-        description: "Check your email for password reset instructions.",
+        title: t.loginPasswordReset,
+        description: t.loginPasswordResetDesc,
       });
     } catch (error: any) {
       console.error("Password reset error:", error);
       toast({
-        title: "Failed to send reset email",
-        description: "Please try again later.",
+        title: "Erro ao enviar e-mail",
+        description: "Tente novamente mais tarde.",
         variant: "destructive",
       });
     }

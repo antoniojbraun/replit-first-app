@@ -87,7 +87,7 @@ export default function Header() {
                 data-testid="menu-logout"
               >
                 <LogOut className="w-4 h-4 mr-3" />
-                Sign Out
+                Sair
               </button>
             </div>
           )}

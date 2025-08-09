@@ -72,8 +72,8 @@ export default function SignupPage() {
     try {
       await signInWithGoogle();
       toast({
-        title: "Welcome!",
-        description: "Successfully signed up with Google.",
+        title: t.homeWelcome,
+        description: "Conta criada com sucesso usando o Google.",
       });
       setLocation("/profile");
     } catch (error: any) {
@@ -81,15 +81,15 @@ export default function SignupPage() {
       let errorMessage = "Failed to sign up with Google. Please try again.";
       
       if (error.code === "auth/unauthorized-domain") {
-        errorMessage = "Domain not authorized. Please check Firebase Console authorized domains.";
+        errorMessage = "Domínio não autorizado. Verifique as configurações do Firebase.";
       } else if (error.code === "auth/popup-blocked") {
-        errorMessage = "Popup was blocked. Please allow popups and try again.";
+        errorMessage = "Pop-up bloqueado. Permita pop-ups e tente novamente.";
       } else if (error.code === "auth/popup-closed-by-user") {
-        errorMessage = "Sign up was cancelled.";
+        errorMessage = "Cadastro cancelado.";
       }
       
       toast({
-        title: "Google sign up failed",
+        title: "Erro no cadastro com Google",
         description: errorMessage,
         variant: "destructive",
       });
