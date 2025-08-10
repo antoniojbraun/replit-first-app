@@ -1,0 +1,219 @@
+Transformar o projeto atual em PWA sem alterar funcionalidades já existentes, apenas adicionando:
+
+manifest.json + ícones.
+
+Service Worker com as seguintes estratégias:
+
+HTML / CSS / JS / JSON → NetworkFirst (pegar da rede primeiro; cai no cache se offline).
+
+Imagens (.png .jpg .jpeg .webp .gif .svg .ico) → CacheFirst com expiração 30 dias.
+
+Fontes (Google Fonts + locais woff/woff2/ttf/otf) → CacheFirst com expiração 6–12 meses (use 365 dias se possível).
+
+Registro do SW.
+
+SPA fallback para navegação offline.
+
+Não modifique componentes/telas existentes.
+
+1) Adicionar plugin PWA (Vite)
+bash
+Copiar
+Editar
+npm i -D vite-plugin-pwa workbox-window
+Edite vite.config.ts e adicione o plugin:
+
+ts
+Copiar
+Editar
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+import { VitePWA } from 'vite-plugin-pwa'
+
+export default defineConfig({
+  plugins: [
+    react(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      injectRegister: 'auto',
+      includeAssets: ['icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'favicon.ico'],
+      manifest: {
+        name: 'Meu App',
+        short_name: 'MeuApp',
+        description: 'Aplicação PWA',
+        start_url: '/',
+        scope: '/',
+        display: 'standalone',
+        background_color: '#0b1020',
+        theme_color: '#0b1020',
+        icons: [
+          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable any' }
+        ]
+      },
+      workbox: {
+        navigateFallback: '/index.html',
+        clientsClaim: true,
+        skipWaiting: true,
+        runtimeCaching: [
+          // 1) HTML, CSS, JS, JSON -> NetworkFirst (sempre tentar rede)
+          {
+            urlPattern: ({ request }) =>
+              ['document', 'script', 'style'].includes(request.destination) ||
+              request.url.endsWith('.json'),
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'app-code',
+              networkTimeoutSeconds: 5,
+              expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 7 }, // 7 dias como fallback
+              cacheableResponse: { statuses: [0, 200] }
+            }
+          },
+          // 2) Imagens -> CacheFirst (30 dias)
+          {
+            urlPattern: ({ request }) => request.destination === 'image',
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'images-30d',
+              expiration: { maxEntries: 300, maxAgeSeconds: 60 * 60 * 24 * 30 },
+              cacheableResponse: { statuses: [0, 200] }
+            }
+          },
+          // 3) Google Fonts (stylesheets) -> StaleWhileRevalidate
+          {
+            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'gfonts-styles',
+              expiration: { maxAgeSeconds: 60 * 60 * 24 * 365 }
+            }
+          },
+          // 4) Google Fonts (arquivos de fonte) -> CacheFirst longo (1 ano)
+          {
+            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'gfonts-files',
+              expiration: { maxAgeSeconds: 60 * 60 * 24 * 365, maxEntries: 50 },
+              cacheableResponse: { statuses: [0, 200] }
+            }
+          },
+          // 5) Fontes locais -> CacheFirst longo (1 ano)
+          {
+            urlPattern: ({ url }) => /\.(woff2?|ttf|otf)$/i.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'local-fonts',
+              expiration: { maxAgeSeconds: 60 * 60 * 24 * 365, maxEntries: 50 },
+              cacheableResponse: { statuses: [0, 200] }
+            }
+          }
+        ]
+      }
+    })
+  ]
+})
+2) Manifest e ícones
+Crie public/manifest.webmanifest (o plugin também gera, mas mantenha esta cópia):
+
+json
+Copiar
+Editar
+{
+  "name": "Meu App",
+  "short_name": "MeuApp",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b1020",
+  "theme_color": "#0b1020",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable any" }
+  ]
+}
+Adicione ícones em public/icons/ (pode gerar placeholders).
+
+No index.html, garanta:
+
+html
+Copiar
+Editar
+<link rel="manifest" href="/manifest.webmanifest" />
+<meta name="theme-color" content="#0b1020" />
+3) Registrar o Service Worker
+Se o plugin estiver com injectRegister: 'auto', já registra.
+Se preferir manual, em src/main.tsx:
+
+ts
+Copiar
+Editar
+import { Workbox } from 'workbox-window'
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    const wb = new Workbox('/sw.js')
+    wb.addEventListener('waiting', () => {
+      // versão nova pronta: atualizar automaticamente
+      wb.messageSW({ type: 'SKIP_WAITING' })
+      window.location.reload()
+    })
+    wb.register()
+  })
+}
+Com o vite-plugin-pwa, o arquivo gerado costuma ser sw.js na raiz do deploy.
+
+4) SPA fallback e rotas
+workbox.navigateFallback: '/index.html' já garante que, offline, a navegação client‑side continue funcionando.
+
+5) Políticas de cache desejadas (resumo)
+Código (HTML/CSS/JS/JSON): NetworkFirst → sempre tenta rede; se offline, usa cache.
+
+Imagens: CacheFirst (30 dias) → rápidas e econômicas.
+
+Fontes: CacheFirst (1 ano) para gstatic e 6–12 meses para locais (configurado 1 ano no exemplo).
+
+Atualização automática: skipWaiting + clientsClaim + autoUpdate.
+
+6) Testes e validação
+Rodar build/dev:
+
+bash
+Copiar
+Editar
+npm run dev   # teste local
+npm run build && npm run preview
+Abrir no navegador (HTTPS no ambiente de produção).
+
+Lighthouse (Chrome DevTools → Lighthouse):
+
+PWA → “Installable”, “Works offline” ✅
+
+Best Practices/Performance devem subir.
+
+Teste prático:
+
+Abra o app, navegue em algumas páginas.
+
+Desconecte a rede → recarregue → deve abrir via cache e navegar (SPA fallback).
+
+Mude alguma parte do código, re‑deploy → a nova versão deve instalar e dar refresh automático.
+
+Critérios de aceite
+✅ App instala como PWA (prompt “Instalar app”).
+
+✅ Offline básico funcionando (SPA fallback).
+
+✅ Estratégias de cache aplicadas:
+
+Código/HTML/CSS/JS/JSON via NetworkFirst.
+
+Imagens com cache de 30 dias.
+
+Fontes (Google e locais) com até 1 ano.
+
+✅ Atualização automática do SW (sem ficar preso em versão antiga).
+
+✅ Nenhuma funcionalidade existente foi alterada.
