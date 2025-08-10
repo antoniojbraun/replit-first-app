@@ -1,6 +1,6 @@
 # Overview
 
-This is a mobile-first React application built with Firebase authentication and Firestore database. The app features a comprehensive authentication system with email/password and Google OAuth sign-in, user profile management, and a clean, responsive UI designed primarily for mobile devices. It uses modern web technologies including React, TypeScript, Tailwind CSS, and shadcn/ui components, with a full-stack architecture that includes both client and server components. The entire interface is standardized in Brazilian Portuguese with a complete i18n system.
+This is a Progressive Web App (PWA) built with React, featuring Firebase authentication and Firestore database. The app includes a comprehensive authentication system with email/password and Google OAuth sign-in, user profile management, offline support, and a clean, responsive UI designed primarily for mobile devices. It uses modern web technologies including React, TypeScript, Tailwind CSS, and shadcn/ui components, with a full-stack architecture that includes both client and server components. The entire interface is standardized in Brazilian Portuguese with a complete i18n system.
 
 **✅ System Status (Updated Jan 2025):**
 - Email/password authentication: Working
@@ -17,6 +17,7 @@ This is a mobile-first React application built with Firebase authentication and 
 - Password reset flow: Optimized and tested (Jan 2025)
 - Dark mode system: Complete with refined Header and global elements (Jan 2025)
 - Form standardization: Complete with Tailwind Forms and unified styling (Jan 2025)
+- PWA implementation: Complete with Service Worker and offline support (Jan 2025)
 
 # User Preferences
 
@@ -68,6 +69,28 @@ Non-technical users: All interfaces must be accessible and use everyday Portugue
 - **Development Setup**: Hot module replacement and error overlay for development experience
 - **Static Serving**: Vite middleware for serving client assets in development
 - **API Structure**: RESTful API endpoints with `/api` prefix for server routes
+
+# PWA Implementation (Added Jan 2025)
+
+## Core PWA Features
+- **Web App Manifest**: Complete manifest.webmanifest with app metadata, icons, and display preferences
+- **Service Worker**: Custom SW with strategic caching for different resource types
+- **App Installation**: Users can install the app on mobile/desktop devices
+- **Offline Support**: App works offline with intelligent cache fallbacks and SPA routing
+- **Auto Updates**: Automatic service worker updates with user prompts for new versions
+
+## Caching Strategies
+- **NetworkFirst**: HTML/CSS/JS/JSON - Always try network first, cache as fallback (7 days)
+- **CacheFirst**: Images - Cache first with 30-day expiration for performance
+- **StaleWhileRevalidate**: Google Fonts stylesheets - Instant cache response with background updates
+- **CacheFirst**: Google Fonts files and local fonts - Long-term cache (1 year) for static assets
+- **SPA Fallback**: Navigation works offline by serving cached index.html for unknown routes
+
+## Technical Implementation
+- **Icons**: SVG-based responsive icons (192x192, 512x512, maskable) for cross-platform compatibility
+- **Manifest**: Configured for standalone display mode with brand colors and mobile optimization
+- **Service Worker Registration**: Automatic registration in main.tsx with update detection
+- **Meta Tags**: Complete PWA meta tags including theme-color, apple-mobile-web-app-* for iOS support
 
 # External Dependencies
 
